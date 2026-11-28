@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.1.1 - 2026-11-28
+
+- The reviewer is `gpt-6.2-sol` at `medium`, and `/bstack:codex review` follows it. It was
+  `gpt-6.2-astra` at `high`.
+- The builder has no fallback. When `claude-opus-5-5` is unavailable or fails twice, the story
+  is blocked and escalated; it was built on `gpt-6.2-astra`, which flipped its reviewer to
+  `claude-opus-5-5`, the model that had just failed. So every build is Claude's and every
+  review Sol's.
+- Astra stays the design review's model, the spec-architect's fallback and the board's
+  engineering seat.
+
 ## 2.1.0 - 2026-11-28
 
 A day of running an overseer over four products showed where it went wrong, and these are the
