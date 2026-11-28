@@ -56,7 +56,7 @@ Where a machine can check a rule, a script does:
 - **Ops guard.** A second hook refuses any command that a repository's `docs/ops/charter.md`
   lists under `## Never`, in every Claude Code session working there or reaching into it from
   another folder. It also refuses an agent's commit that takes a line out of that list: only
-  you commit that. A child on another provider, such as a Codex builder, runs no Claude Code
+  you commit that. A child on another provider, such as a Codex reviewer, runs no Claude Code
   hook and is not covered. The same switch turns it off.
 - **`ledger.sh`.** One row per reviewed story's outcome, merged or not: its lineage, rounds,
   first-pass, reruns, wall time and model per role. It counts no tokens: tracking them would pull
@@ -149,13 +149,14 @@ From the request, the work goes through six steps:
 Each role is a T3 `delegate_task` child. Its brief is a shared block, a short "soul" for the
 role, and a fixed-key header; every child replies in the same line format. Every dispatch names
 its model and effort, so a child never inherits the PM's. If a default is unavailable, the PM uses
-the fallback and logs it.
+the fallback and logs it. The builder and the reviewer have none: their story is blocked and
+comes to you.
 
 | Role | Does | Default (fallback) |
 |---|---|---|
-| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-5` high (Codex `gpt-6.2-astra` high) |
+| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-5` high (none) |
 | design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.2-astra` high (`claude-opus-5-5` high) |
-| reviewer | Reviews the diff against the story; never the builder | The family that did not build: Codex `gpt-6.2-astra` high after a Claude build, `claude-opus-5-5` high after an Astra build |
+| reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.2-sol` medium, the family that did not build (none) |
 | verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-5` high (Codex `gpt-6.2-sol` high) |
 | technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-5` high (`claude-opus-5-5` medium) |
 | researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.2-sol` high (`claude-opus-5-5` high) |
@@ -163,7 +164,7 @@ the fallback and logs it.
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
 overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-5` high), and its reader on
-`claude-sonnet-5-5` high. Every Codex default is at high effort.
+`claude-sonnet-5-5` high. No default runs above high effort.
 
 ### Where each soul is
 
