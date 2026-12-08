@@ -12,7 +12,8 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
 - Children: `orchestrator_capabilities`, `delegate_task`, `task_status` (a finished child's
   result), `task_cancel` (stop a child you no longer need)
 - Threads: `t3_thread_send`, `t3_thread_read`, `t3_pending_request`
-- The user and the clock: `request_secret`, `schedule_task`
+- The user and the clock: `request_secret`, `schedule_task`; `## Notify` reaches a user who is
+  away
 - PR mode: `link_pull_request`, `watch_pull_request`, `unwatch_pull_request`
 
 ## Dispatch
@@ -57,6 +58,17 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
 - Read a child's question with `t3_pending_request`; answer it there (`action: "respond"`) when
   the answer is within the signed-off plan, else escalate to the user and log it.
 - Every new review or re-check is a new `delegate_task`, never a send to an old reviewer thread.
+
+## Notify
+To reach the user when work stops on them:
+`bash "<plugin>/scripts/notify.sh" "<one line: what stopped, and what you need>"`. It sends to
+every channel in the user's own notify file, which sits outside every repository. Never read
+that file: a channel's URL is a secret.
+- Exit 3: no channel is set. Use the host's push notification, if it offers one.
+- Exit 1: every channel failed. Say so in the thread.
+- A user who gives you a webhook or a command to reach them by: add its line to that file. The
+  header of `notify.sh` gives the path and the three kinds of line. A URL they did not paste
+  comes through `request_secret` with `delivery: "file"`. Then run `notify.sh --check`.
 
 ## Worktrees
 - T3 puts a builder's worktree at `~/.t3/worktrees/<project>/t3-<id>`, on a branch `t3/<slug>`

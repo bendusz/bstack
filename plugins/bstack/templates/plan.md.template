@@ -9,13 +9,31 @@
 ## Delivery
 - Active goal: <exactly one outcome the current sprints serve>
 - PM model: <the model and effort the user chose for the PM, as named>
-- Release: <none | production>  <!-- production loads references/release.md before go/no-go -->
+- Phase: <poc | demo | mvp | prod | expansion>  <!-- references/phases.md says what runs in each; prod and expansion load references/release.md before go/no-go -->
+- At the cap: <ask | one more | carry>  <!-- an open major after the phase's fix rounds: ask the user, take one more round and then ask, or merge and list it under Known limits. A block always asks. Default ask. -->
 - Integration branch: <main>  <!-- the branch every story branch is cut from and merged back into -->
 - Skeleton: <specdd | none>  <!-- default none; specdd writes .sdd contracts per sprint before decomposition -->
 - Between sprints: <pause | autonomous>  <!-- default pause: report after each retro and wait -->
 
+## Phases
+<!-- Every phase this product will pass through, in order. Only the Phase: above is planned
+     below. A later row is an outline that commits nothing; it takes what the current exit does
+     not need. -->
+| phase | goal | exit |
+|-------|------|------|
+| <demo> | <what it proves, and to whom> | <how the user knows it is met> |
+
+## Environments
+<!-- Agreed before sign-off, and copied into AGENTS.md at the scaffold. An agent runs, installs
+     and deploys only where a row allows it. `none` is an answer: nothing of that kind runs. -->
+| environment | where | reached by | agents may | limits |
+|-------------|-------|------------|------------|--------|
+| develop | <where code is edited> | <local> | <edit files, git> | <what must not run here> |
+| test | <where the gates and the product's services run, or none> | <local, or an ssh alias> | <install, run containers, run the gates> | <memory, what else lives there> |
+| prod | <where it deploys, or none yet> | <how> | <deploy, or hand a bundle to whoever applies it> | <what must stay up> |
+
 ## Scope
-<!-- be explicit about what you are not doing -->
+<!-- the current phase's scope; be explicit about what you are not doing -->
 **In:**
 - <item>
 
@@ -92,6 +110,14 @@
      reviewer, the full suite). Never a Floor. The retro shows every row to the user each sprint. -->
 | what | why | date | who | cost seen so far |
 |------|-----|------|-----|------------------|
+
+## Known limits
+<!-- One line per finding the phase or the cap let through: story, severity, file:line, what
+     breaks. The next phase's plan starts from this list. -->
+
+## Colleagues
+<!-- Other agents the user has told you to work with: the name it signs with, what it does, and
+     the user's words with their date. Empty until the user names one. -->
 
 ## Risks
 <!-- and open questions and carried assumptions -->

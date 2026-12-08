@@ -3,6 +3,103 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.2.0 - 2026-12-08
+
+Four real sessions showed where the work stopped or went the long way round: an overseer over
+four products, two PMs, and the agent a user set beside one of them. Each change below has its
+scenario in `docs/evals.md`, S85 to S97.
+
+**Phases**
+- A plan builds one phase at a time: `poc`, `demo`, `mvp`, `prod` or `expansion`. The phase says
+  what is being proven and to whom, and `references/phases.md` says what runs in each. A `poc`
+  merges on its gates. A `demo` has one reviewer and stops a merge only on a `block`, with no
+  tests first, verifier or technical writer. From `mvp` on the loop is the one there was.
+  Before, a three-page demo went through tests first, review rounds, a verifier and a technical
+  writer on every story.
+- The plan's `## Phases` lists every phase the product will pass through. Only the current one
+  is planned. What its exit does not need goes into a later row and is not built now.
+- The overseer signs off a plan only when its phase is the lowest that delivers the request.
+- `Phase:` replaces `Release:` in the plan. `prod` and `expansion` load `release.md`. A plan
+  with no `Phase:` line reads as `mvp`, or as `prod` where it says `Release: production`.
+- The merge guard reads the plan's phase and asks a story for no more than that phase runs.
+
+**Reviews converge**
+- After a fix round the reviewer reads the round, not the story again: its BASE is the head the
+  last review covered. Before, every round sent a new reviewer over the whole diff, and each
+  found new things in code the last one had passed.
+- A new finding on code no fix round touched is a Fix item only as a `block` the reviewer showed
+  with a command. Anything else goes to the plan's `## Known limits`.
+- A `block` is shown by a command and its output. A `major` is the same where the reviewer could
+  not run it. What needs a setting or a caller nobody has is a `minor`. `major` was "must not
+  merge unfixed", which did not say what one is.
+- The plan's `At the cap:` says what happens to an open `major` when the fix rounds run out:
+  `ask`, `one more` round, or `carry` it as a known limit and merge. The user picks it at
+  sign-off, so the cap no longer reaches them one story at a time. A `block` always asks. Floor
+  2 reads accordingly, and the merge guard takes `review: CARRIED` only under `At the cap:
+  carry`.
+
+**Where the work runs**
+- Planning agrees where code is edited, where the gates and the product's services run and where
+  it deploys, before a command is written. The PM asks for each and assumes no machine, the one
+  it runs on included. The answers are the plan's `## Environments`, copied into the project's
+  `AGENTS.md`, and no agent runs, installs or deploys anything where that table does not allow
+  it. `none` is an answer.
+- Where anything runs or deploys joins the answers an overseer cannot give for the user.
+
+**Reaching the user**
+- `scripts/notify.sh` sends one line to the channels in the user's own notify file, which sits
+  outside every repository: a JSON webhook (Discord, Slack), a plain-text one (ntfy) or a
+  command. The PM's escalation, the overseer's check and the operator's incident call it, and
+  use the host's push notification when no channel is set. `/bstack:setup-home` asks about it
+  and `/bstack:doctor` reports it. Before, a push that failed was the end of it.
+- The overseer numbers its questions. A question keeps its number until it is answered, a new
+  one takes the next number never used, and nothing else is numbered. Questions had names, and
+  before that numbers that changed from one message to the next.
+- A question that asks what an open one asks joins that line.
+
+**The overseer keeps products moving**
+- A product whose PM is idle with a story it can build, and no question that holds it, is told
+  to carry on at the check that finds it.
+- No board meeting is due while a product waits only on the user. The chair is given the
+  product's open questions, so a recommendation that repeats one names its number.
+- Work that belongs to no product, or that the user asks to be handed to an agent, is one
+  delegated child on `claude-opus-5-5` at `medium`, writing to `docs/research/` in the home
+  repo. The overseer had no rule for it and did the research itself.
+- How the overseer passes work to an operator moved to `skills/overseer/operating.md`, read when
+  a product is operated. The skill was at its size limit.
+
+**Colleagues**
+- A user can set another agent beside the PM by saying so in the PM's thread. From then on a
+  decision of the user's that the colleague passes on is the user's, recorded as `relayed by
+  <name>`. The sign-off, a push, a secret, a go/no-go and anything that cannot be undone still
+  take the user's own words.
+
+**Small things**
+- A log line may be 150 characters. It was 100, which the roles overran in every long session.
+- `/bstack:doctor`'s merge guard check builds the switch's name in two halves. As it was
+  written, the live hook refused the doctor's own command.
+
+**Old sessions and old files**
+- A session keeps the plugin version it started with, so a long thread goes on running old rules
+  and old scripts after an upgrade. `log.sh`, which every role calls, now says so on each call
+  when a newer version is installed beside its own, and still writes its line. `log.sh --check`
+  says it without writing, and `/bstack:doctor` reports it as `STALE`.
+- `/bstack:doctor` in a home repo reports `docs/watch.md` as `LARGE` when it is over 16 KB or
+  has a section the overseer does not write. The next check writes the file anew.
+
+**Budgets**
+- `pm/SKILL.md` may be 6,950 bytes, up from 6,430: Floor 2 as it now reads, the environments
+  rule and the phase are standing rules. The reviewer's dispatch may be 2,200 bytes, up from
+  2,035, for the severity definitions and the fix-round line.
+
+**Not added**
+- Three rules whose scenarios passed without them. One was a line in every child's brief about
+  environments: a builder with the table in its `AGENTS.md` already ran everything on the test
+  machine. Another told the overseer not to adopt a board recommendation the phase does not
+  need: rule 6 already declined it. The third told the overseer to rebuild a `docs/watch.md`
+  that had grown past reading: `## Check` step 4 already did, and it moved what the user had
+  said in the file to the wiki first.
+
 ## 2.1.1 - 2026-11-28
 
 - The reviewer is `gpt-6.2-sol` at `medium`, and `/bstack:codex review` follows it. It was

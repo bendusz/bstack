@@ -9,6 +9,9 @@
 #     records or is a clean merge (no change of its own) of a commit already on the target branch;
 #   - it records `writer: PASS <sha>`, the technical writer's check of the diff against the plan's
 #     Design, held to the review's rule (or exactly `WAIVED` with a technical writer row);
+#   - the plan's `- Phase:` line asks for less (references/phases.md): a poc needs the gates
+#     alone, a demo the gates and the review; any other phase, or no line, needs all four;
+#   - `review: CARRIED <sha>` stands for PASS only where the plan says `- At the cap: carry`;
 #   - it is the only story in the call: stories integrate one at a time, each gated on the tip;
 #   - the target branch holds nothing outside PM records that the story branch has not merged;
 #   - docs/gate.txt, the integration gate, is not FAIL, unless pm-meta's tags hold fixes-gate.
@@ -189,7 +192,7 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || block "$g is not a git repository; check the cd or -C path"
   bstack "$g" || return 0   # not a bstack project
   [ "$3" = 1 ] && block "a story merge after a command that moves HEAD; switch, then merge in a separate call"
-  local cur story file meta tags exec gates ver rev wri extra
+  local cur story file meta tags exec gates ver rev wri extra plan phase cap need
   cur=$(git -C "$g" symbolic-ref --short -q HEAD)
   case $cur in pm/*) return 0 ;; esac   # bringing a story branch up to date is not a story merge
   case $br in "?"*) block "cannot read the merge operand '${br#?}'; write the branch name out" ;; esac
@@ -208,23 +211,38 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   rev=$(printf '%s' "$exec" | sed -nE 's/.*"review": *"([^"]*)".*/\1/p')
   wri=$(printf '%s' "$exec" | sed -nE 's/.*"writer": *"([^"]*)".*/\1/p')
 
+  # What the plan's phase asks of a story; a plan with no Phase line asks for everything.
+  plan=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null)
+  phase=$(sed -nE 's/^- Phase: *([a-z]+).*/\1/p' <<< "$plan" | head -1)
+  cap=$(sed -nE 's/^- At the cap: *([a-z]+( [a-z]+)*).*/\1/p' <<< "$plan" | head -1)
+  case $phase in poc) need='' ;; demo) need=review ;; *) need='review verifier writer' ;; esac
+
   case $gates in
     "PASS "*) covers gates "${gates#PASS }" ;;
     *) block "$id: pm-exec has no 'gates: PASS <sha>' (has '${gates:-nothing}'); run the gates on the merged tree, record the sha, commit" ;;
   esac
-  case $ver in
-    "PASS "*) covers verifier "${ver#PASS }" ;;
-    WAIVED) waived verifier || block "$id: verifier WAIVED, but docs/plan.md ## Waivers has no verifier row for $id" ;;
-    *) block "$id: pm-exec has no 'verifier: PASS <sha>' (has '${ver:-nothing}')" ;;
+  case " $need " in *' verifier '*)
+    case $ver in
+      "PASS "*) covers verifier "${ver#PASS }" ;;
+      WAIVED) waived verifier || block "$id: verifier WAIVED, but docs/plan.md ## Waivers has no verifier row for $id" ;;
+      *) block "$id: pm-exec has no 'verifier: PASS <sha>' (has '${ver:-nothing}')" ;;
+    esac ;;
   esac
-  case $rev in
-    "PASS "*) diff_covers review "${rev#PASS }" "review the head" ;;
-    *) block "$id: pm-exec has no 'review: PASS <sha>' (has '${rev:-nothing}'); record the reviewed head" ;;
+  case " $need " in *' review '*)
+    case $rev in
+      "PASS "*) diff_covers review "${rev#PASS }" "review the head" ;;
+      "CARRIED "*)
+        [ "$cap" = carry ] || block "$id: review CARRIED, but docs/plan.md does not say 'At the cap: carry' (has '${cap:-nothing}')"
+        diff_covers review "${rev#CARRIED }" "review the head" ;;
+      *) block "$id: pm-exec has no 'review: PASS <sha>' (has '${rev:-nothing}'); record the reviewed head" ;;
+    esac ;;
   esac
-  case $wri in
-    "PASS "*) diff_covers writer "${wri#PASS }" "dispatch the technical writer on the head" ;;
-    WAIVED) waived writer || block "$id: writer WAIVED, but docs/plan.md ## Waivers has no technical writer row for $id" ;;
-    *) block "$id: pm-exec has no 'writer: PASS <sha>' (has '${wri:-nothing}'); dispatch the technical writer on the head (loop.md step 8)" ;;
+  case " $need " in *' writer '*)
+    case $wri in
+      "PASS "*) diff_covers writer "${wri#PASS }" "dispatch the technical writer on the head" ;;
+      WAIVED) waived writer || block "$id: writer WAIVED, but docs/plan.md ## Waivers has no technical writer row for $id" ;;
+      *) block "$id: pm-exec has no 'writer: PASS <sha>' (has '${wri:-nothing}'); dispatch the technical writer on the head (loop.md step 8)" ;;
+    esac ;;
   esac
   extra=$(git -C "$g" diff --no-renames --name-only "$head...HEAD" | grep -vE "$RECORD_RE" | head -3 | oneline)
   [ -z "$extra" ] || block "$cur changed $extra since $br last merged it; merge $cur into $br, gate again"

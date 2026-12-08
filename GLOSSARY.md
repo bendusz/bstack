@@ -34,6 +34,23 @@ What a project builds and how it behaves. Until the project ships it is the agre
 after that, what shipped. What is built so far is state, which the plan does not hold.
 _Avoid_: source of truth, design doc
 
+**Phase**:
+What a plan is proving and to whom: `poc`, `demo`, `mvp`, `prod` or `expansion`. A plan builds
+one at a time, and the phase sets which steps a story goes through. A reference that loads late
+is not a phase.
+_Avoid_: stage, milestone, tier, grade
+
+**Environment**:
+A machine the plan names for one kind of work: `develop` for editing, `test` for the gates and
+the product's services, `prod` for deployment. An agent runs nothing on a machine the plan does
+not name for it.
+_Avoid_: host, box, target
+
+**Known limit**:
+A finding the phase or the fix cap let through, listed in the plan. Nothing is fixed for it
+until a later plan takes it up.
+_Avoid_: follow-up, tech debt, TODO
+
 **Design**:
 The part of the plan that fixes behaviour: decisions with the option each rejected, contracts,
 invariants and flows. The `.sdd` files and the code follow it, never the reverse.
@@ -122,8 +139,19 @@ _Avoid_: lead, manager, orchestrator
 **Reader**:
 The child that reads for the overseer. At each check it reads every product's records and
 threads and reports where each stands; the overseer acts on that report and reads none of them
-itself. The overseer's only other child is a board's chair.
+itself. The overseer's other children are a board's chair and one for work that belongs to no
+product.
 _Avoid_: scout, summarizer, status agent
+
+**Question**:
+Something only the user can answer, listed by the overseer under `Needs you` with a number it
+keeps until it is answered. What the overseer answers itself is a decision.
+_Avoid_: ask, open item, blocker
+
+**Colleague**:
+Another agent the user has told a PM to work with, in the PM's own thread. A decision of the
+user's that it passes on counts as the user's; the sign-off never does.
+_Avoid_: peer, partner agent, bot
 
 **Request**:
 The user's words for a piece of work, kept exactly as said in the home repo. A plan is signed

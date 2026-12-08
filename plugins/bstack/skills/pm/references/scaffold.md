@@ -10,7 +10,9 @@ showing a diff and asking.
   mistakes? Never copy procedure or hard rules into it, nor a line saying the project runs on
   bstack. Keep the template's first Conventions line as written; propose it as a diff to an
   `AGENTS.md` that lacks it. Before a plan, its Commands are what the manifests and lockfiles
-  name, `N/A` where there is none. Never ask what is being built.
+  name, `N/A` where there is none, and it has no `## Environments`. After sign-off that section
+  is the plan's table, copied: this file is where a child learns where it may run anything.
+  Never ask what is being built.
 - `CLAUDE.md` from `<plugin>/templates/CLAUDE.md.template`, the `@AGENTS.md` bridge.
   If `CLAUDE.md` exists without `AGENTS.md`, propose moving its content into a new `AGENTS.md`
   and making `CLAUDE.md` the bridge; show the diff and ask. If both exist and `CLAUDE.md` is not

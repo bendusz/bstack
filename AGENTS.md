@@ -1,7 +1,7 @@
 # bstack
 
 A Claude Code plugin marketplace: `plugins/bstack` (the T3-first project manager skill) and
-`plugins/poteto` (Lauren Tan's pstack skills, MIT). The plugin is prose and templates, six
+`plugins/poteto` (Lauren Tan's pstack skills, MIT). The plugin is prose and templates, seven
 scripts and two hooks.
 
 ## Commands
@@ -13,12 +13,12 @@ scripts and two hooks.
 ## Layout
 - `plugins/bstack/skills/<name>/SKILL.md`: every skill, invoked as `/bstack:<name>`.
   - Role skills make the session a role and hold its soul in their body. `pm` is the project
-    manager, with ten `references/` (planning, scaffold, loop, roles, host, state, retro,
-    skeleton, and acceptance and release, loaded only at their phase). `overseer` runs a home
+    manager, with eleven `references/` (planning, phases, scaffold, loop, roles, host, state,
+    retro, skeleton, and acceptance and release, loaded only when a release is cut). `overseer` runs a home
     repo over several product repositories; `skills/overseer/reader.md` holds the soul, the
     reading and the report of the reader, the child that reads the products for it, and
     `skills/overseer/board.md` how it convenes and closes a board meeting by dispatching the
-    chair. `operator` runs and uses a product that is built,
+    chair, and `skills/overseer/operating.md` how it passes work to a product's operator. `operator` runs and uses a product that is built,
     inside the charter under its `docs/ops/`.
   - Setup skills prepare a folder and take on no role: `setup-project`, `setup-home` and
     `setup-ops`.
@@ -27,12 +27,15 @@ scripts and two hooks.
     child reads; a seat's model is in the board's `SKILL.md`.
 - `plugins/bstack/templates/`: the artifacts the skills create in a project or a home repo.
 - `plugins/bstack/scripts/log.sh`: appends a timestamped line to a project's `docs/log.md`, or
-  with `ops` to the operator's `docs/ops/log.md`.
+  with `ops` to the operator's `docs/ops/log.md`. It also says when a newer bstack is installed
+  than the one the session loaded.
 - `plugins/bstack/scripts/scan-secrets.sh`: blocks token formats in added lines; the project's
   pre-push hook and the PM's merge-time check.
 - `plugins/bstack/scripts/merge-guard.sh`, run by `hooks/hooks.json` on every Bash call: refuses
-  a story merge without recorded gates, review, verifier and technical writer, or on a red
-  integration gate.
+  a story merge without the recorded gates, review, verifier and technical writer that the
+  plan's phase asks for, or on a red integration gate.
+- `plugins/bstack/scripts/notify.sh`: sends one line to the channels in the user's own notify
+  file, which sits outside every repository. The roles call it when work stops on the user.
 - `plugins/bstack/scripts/ops-guard.sh`, run by the same hook file: refuses a command that the
   committed `docs/ops/charter.md` lists under `## Never`.
 - `plugins/bstack/scripts/ledger.sh` (a row per reviewed story) and `hygiene.sh`
@@ -51,7 +54,7 @@ scripts and two hooks.
 - `plugin.json` version equals the top CHANGELOG heading.
 - Every bstack `SKILL.md` stays under 16,000 characters, leaving headroom under Claude Code's
   20,000-character re-attachment cut after compaction.
-- Token budgets: `pm/SKILL.md` at most 6,430 bytes, `acceptance.md` and `release.md`
+- Token budgets: `pm/SKILL.md` at most 6,950 bytes, `acceptance.md` and `release.md`
   at most 4,096, and each role's dispatch (`## Common` + soul + header) under the limit `check.sh`
   holds for it.
 - Every `references/*.md` and every template a skill or reference names exists, and so does
@@ -59,16 +62,17 @@ scripts and two hooks.
   that has a target in the board's `SKILL.md`. The member soul is its last section, because the
   chair pastes it to the end of the file. `skills/overseer/SKILL.md` has its soul, tools and
   rules sections, `skills/overseer/reader.md` its soul, reading and report sections, and
-  `skills/overseer/board.md` its convene and close sections.
+  `skills/overseer/board.md` its convene and close sections, and
+  `skills/overseer/operating.md` its one section.
 - Entry points are skills under `skills/<name>/SKILL.md`, each with `name` equal to its
   directory, a `description`, and the child guard as the first line of its body. The plugin has
   no `commands` directory.
 - `${CLAUDE_PLUGIN_ROOT}` appears only in a `SKILL.md` body and `hooks/hooks.json`, where Claude
   Code substitutes it. References and templates write `<plugin>`, which every skill defines, and so does
-  `overseer/board.md`; `souls.md` and `reader.md` name no plugin path.
+  `overseer/board.md`; `souls.md`, `reader.md` and `operating.md` name no plugin path.
 - Every model id in the plugin and the README is in `check.sh`'s pinned list: full ids such as
   `claude-opus-5-5`, never a moving alias.
-- The six scripts in `plugins/bstack/scripts/` are the only code in the plugin, each executable
+- The seven scripts in `plugins/bstack/scripts/` are the only code in the plugin, each executable
   with LF line endings, and `hooks/hooks.json` runs `merge-guard.sh` and `ops-guard.sh`.
   Maintainer scripts live under `.github/scripts/`.
 - poteto keeps its MIT LICENSE and attribution, and `PORT.md` states its skill count.

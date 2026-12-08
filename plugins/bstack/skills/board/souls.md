@@ -65,7 +65,9 @@ Write one file, the minutes. Edit and commit nothing else. Never open or copy a 
   - Position, `ask` mode: the one more than half the seats hold, each seat's own, and what would
     change each mind.
   - Recommendations: merge those that say the same thing, keeping the clearest wording. Rank
-    by how many seats back it, then by urgency. Keep at most 5. One seat's recommendation goes
+    by how many seats back it, then by urgency. Keep at most 5. One that asks what an
+    `Open questions` line of the Meeting block already asks is no recommendation: name that
+    question's number under Notes. One seat's recommendation goes
     under Minority, and only when it cites evidence. A claim marked `opinion` never becomes one.
   - Baseline: if `HEAD` has moved, or files other than your minutes changed, say so in Notes. The
     statements describe the baseline, not the tree as it is now.
@@ -101,7 +103,7 @@ Write one file, the minutes. Edit and commit nothing else. Never open or copy a 
   and `Decides`; `Minority:` one line or `none`; `Notes:` a missing seat, `no rebuttal`, a
   moved baseline, files the gates changed, or `none`; `Minutes: <path>`; and
   `Log: board <mode> <n>/10 (<finals>): <top recommendation>`, or the position in `ask` mode.
-  The text after `Log: ` is one line of at most 100 characters, which `log.sh` enforces:
+  The text after `Log: ` is one line of at most 150 characters, which `log.sh` enforces:
   `board status 7/10 (7,8,7,6): cap the chair's log line`. Shorten the recommendation to fit;
   never drop the score.
 

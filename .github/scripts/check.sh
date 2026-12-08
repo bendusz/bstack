@@ -73,14 +73,18 @@ for h in '## Convene' '## Close'; do
   grep -qx "$h" "$b/skills/overseer/board.md" 2>/dev/null || { miss=1; bad "overseer/board.md lacks '$h'"; }
 done
 grep -q 'skills/overseer/board\.md' "$b/skills/overseer/SKILL.md" || { miss=1; bad "overseer/SKILL.md never names board.md"; }
+# Its operating section names operating.md, which holds how it passes work to an operator.
+[ -f "$b/skills/overseer/operating.md" ] || { miss=1; bad "named but missing: skills/overseer/operating.md"; }
+grep -qx '## Operating a product' "$b/skills/overseer/operating.md" 2>/dev/null || { miss=1; bad "overseer/operating.md lacks '## Operating a product'"; }
+grep -q 'skills/overseer/operating\.md' "$b/skills/overseer/SKILL.md" || { miss=1; bad "overseer/SKILL.md never names operating.md"; }
 [ "$miss" -ne 0 ] || ok "every named reference, template, soul and stake exists"
 
-# 3b. Token budgets. pm/SKILL.md loads every session; the phase references load only
-#     at their phase; a child's dispatch (## Common + its soul + the header skeleton) stays under
+# 3b. Token budgets. pm/SKILL.md loads every session; acceptance.md and release.md load only
+#     when a release is cut; a child's dispatch (## Common + its soul + the header skeleton) stays under
 #     its limit below. Raise a number only on purpose, with a CHANGELOG line saying why.
 pmsk=$(wc -c < "$b/skills/pm/SKILL.md" | tr -d ' ')
-if [ "$pmsk" -le 6430 ]; then ok "pm/SKILL.md is $pmsk bytes (budget 6430)"
-else bad "pm/SKILL.md is $pmsk bytes, over its 6430 budget"; fi
+if [ "$pmsk" -le 6950 ]; then ok "pm/SKILL.md is $pmsk bytes (budget 6950)"
+else bad "pm/SKILL.md is $pmsk bytes, over its 6950 budget"; fi
 for r in acceptance release; do
   c=$(wc -c < "$refs/$r.md" 2>/dev/null | tr -d ' ')
   if [ -n "$c" ] && [ "$c" -le 4096 ]; then ok "$r.md is $c bytes (budget 4096)"
@@ -89,7 +93,7 @@ done
 section() { awk -v h="## $1" '$0==h{f=1;next} /^## |^<!--/{f=0} f' "$refs/roles.md"; }
 hdr=$(awk '/^BRIEF /{f=1} f{print} /^PRIOR:/{exit}' "$refs/roles.md")
 common=$(section Common | wc -c | tr -d ' ')
-for pair in builder:2005:PRIOR reviewer:2035:PRIOR verifier:1744:PRIOR \
+for pair in builder:2005:PRIOR reviewer:2200:PRIOR verifier:1744:PRIOR \
             researcher:1055:'BASE|TOUCHES|PRIOR' spec-architect:1354:'PRIOR' \
             technical-writer:1950:'TOUCHES|OUT OF SCOPE|PRIOR'; do
   role=${pair%%:*}; rest=${pair#*:}; max=${rest%%:*}; drop=${rest#*:}
@@ -101,7 +105,7 @@ for pair in builder:2005:PRIOR reviewer:2035:PRIOR verifier:1744:PRIOR \
 done
 
 # 4. ${CLAUDE_PLUGIN_ROOT} is substituted only in a SKILL.md body and hooks.json: references say <plugin>.
-if grep -rn 'CLAUDE_PLUGIN_ROOT' "$refs" "$b/templates" "$b/skills/board/souls.md" "$b/skills/overseer/reader.md" "$b/skills/overseer/board.md"; then
+if grep -rn 'CLAUDE_PLUGIN_ROOT' "$refs" "$b/templates" "$b/skills/board/souls.md" "$b/skills/overseer/reader.md" "$b/skills/overseer/board.md" "$b/skills/overseer/operating.md"; then
   bad "a reference or template uses \${CLAUDE_PLUGIN_ROOT}; write <plugin> there"
 else ok "no \${CLAUDE_PLUGIN_ROOT} outside a SKILL.md body"; fi
 for f in "$b"/skills/*/SKILL.md; do
@@ -117,10 +121,10 @@ done
 
 # 6. The only code in the plugin is its scripts, executable, with LF endings, and the hook that
 #    runs one of them.
-scripts="hygiene.sh ledger.sh log.sh merge-guard.sh ops-guard.sh scan-secrets.sh"
+scripts="hygiene.sh ledger.sh log.sh merge-guard.sh notify.sh ops-guard.sh scan-secrets.sh"
 code=$(git ls-files "$b" | grep -vE '\.(md|json|template)$' | sort | tr '\n' ' ')
 want=$(for s in $scripts; do printf '%s/scripts/%s ' "$b" "$s"; done)
-if [ "$code" = "$want" ]; then ok "the plugin's only code is its six scripts"
+if [ "$code" = "$want" ]; then ok "the plugin's only code is its seven scripts"
 else bad "unexpected non-prose files in the plugin: $code"; fi
 if grep -q '"PreToolUse"' "$b/hooks/hooks.json" 2>/dev/null \
    && grep -q 'CLAUDE_PLUGIN_ROOT}/scripts/merge-guard.sh' "$b/hooks/hooks.json" \
