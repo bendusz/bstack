@@ -42,7 +42,7 @@ it; only you may, with `git push --no-verify`.
 
 A few rules hold whatever a project's `AGENTS.md`, plan or deadline says. The PM merges no story
 while the integration gate is red (except the story that fixes it), merges nothing with an open
-`block` or `major` finding, runs the gates itself on the merged tree and records the commit, keeps
+finding its phase stops a merge on (a `block` always, a `major` from `mvp` on), runs the gates itself on the merged tree and records the commit, keeps
 the reviewer in the other model family, and shows you the open go/no-go items and what a date or
 scope change skips before it agrees to one. Anything else (the verifier, tests first, the full
 suite) can be waived only by a row in the plan's `## Waivers` table, which the retro shows you
@@ -50,7 +50,7 @@ every sprint.
 
 Where a machine can check a rule, a script does:
 - **Merge guard.** A Claude Code hook refuses `git merge … pm/<story>` unless the story records
-  passing gates, review, verifier and technical writer at the branch head, the integration gate
+  the passing gates, review, verifier and technical writer its plan's phase asks for, at the branch head, the integration gate
   is not red, and it merges one story at a time. Only you can switch it off, by starting Claude
   Code with `BSTACK_NO_ENFORCE=1`.
 - **Ops guard.** A second hook refuses any command that a repository's `docs/ops/charter.md`
@@ -133,7 +133,7 @@ From the request, the work goes through six steps:
    `docs/approval.json`. Under a [home repo](#home-repo), its overseer may give that sign-off.
 3. **Stories.** Each sprint becomes self-contained files under `docs/stories/`, tracing to the plan's IDs.
 4. **Per-story loop on T3.** Claim, a design review when storage or data changes, tests first,
-   build in a T3 worktree, gate, review, at most three fix rounds, verify, then a check of the
+   build in a T3 worktree, gate, review, the phase's fix rounds (three from `mvp` on), verify, then a check of the
    diff against the design before the merge. Up to three independent
    stories build at once.
 5. **Ship.** A `--no-ff` merge whose body is the story's record, or a PR when you ask. Each sprint
@@ -143,6 +143,63 @@ From the request, the work goes through six steps:
    production release adds a binding go/no-go. Once it has shipped, the approval record says
    `shipped`, and nothing more is built until a new plan is signed off. To have it run and
    used from then on, see [Operation](#operation).
+
+## Phases
+
+A plan builds one phase at a time, and the phase sets how much process a story gets.
+
+| Phase | Proves | Each story gets |
+|---|---|---|
+| `poc` | The idea can work, to you alone | The gates. No review. |
+| `demo` | What it will look like, to someone you show it to | The gates and one reviewer. Only a `block` stops a merge. |
+| `mvp` | The first real users can do the main job | Tests first, review, verifier and technical writer. A `block` or a `major` stops a merge. |
+| `prod`, `expansion` | Users depend on it | As `mvp`, then your walk-through and a binding go/no-go. |
+
+The PM proposes the lowest phase that delivers what you asked for, and you pick. The plan lists
+the later phases as outline rows. What the current phase does not need goes into one of those
+rows and is not built now. Moving to the next phase takes a new sign-off.
+
+After a fix round the reviewer reads what the round changed, not the whole story again. A new
+finding in code that an earlier review passed is fixed only when it is a `block` the reviewer
+showed with a command; anything else goes to the plan's `## Known limits`.
+
+At sign-off you also pick what happens when a story runs out of fix rounds with a `major` still
+open: `ask` you, which is the default, take `one more` round, or `carry` it into
+`## Known limits` and merge. A `block` always comes to you.
+
+## Environments
+
+Before the plan has a command in it, the PM asks where the work runs: where code is edited,
+where the gates and the product's services run, and where it deploys. It assumes no machine,
+the one it runs on included, so a laptop you keep for editing stays free of containers. Each
+answer is a machine you name or `none`. The table goes into the plan and the project's
+`AGENTS.md`, and no agent runs, installs or deploys anything where it does not allow it. The
+agents read this rule; no hook enforces it.
+
+## Notifications
+
+When work stops on you, a role sends one line to every channel in your notify file,
+`~/.config/bstack/notify` (or the file `$BSTACK_NOTIFY_FILE` names). The file is yours and sits
+outside every repository. It holds one channel a line:
+
+```
+json content <your Discord webhook URL>
+json text <your Slack incoming webhook URL>
+text https://ntfy.sh/<your topic>
+run <your own command>
+```
+
+`json <field> <url>` posts `{"<field>":"<message>"}`, `text <url>` posts the message as the
+body, and `run <command>` runs your command with the message as its last argument. With no
+file, the role uses the host's push notification if there is one. `/bstack:doctor` says whether
+a channel is set, and `scripts/notify.sh --check` counts them without sending.
+
+## Other agents
+
+Tell the PM in its own thread to work with another agent of yours, and it records that agent as
+a colleague. From then on a decision of yours that the colleague passes on counts as yours. The
+sign-off, a push, a secret, a go/no-go and anything that cannot be undone still take your own
+words in the PM's thread.
 
 ## Roles
 
@@ -200,7 +257,7 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 | `/bstack:setup-home` | Setup: turns a folder that holds several product repositories into a home repo. |
 | `/bstack:setup-ops` | Setup: reads how a product is run, agrees its goals and the operator's limits with you, writes the charter and the runbook and schedules the rounds. |
 | `/bstack:resume` | Pick up from git, the approval record, the story Execution blocks and the log. |
-| `/bstack:doctor` | Check the T3 host, the toolchain, the project's gates, Codex, `log.sh`, the secret scan, the merge guard and project hygiene. Where a repository is set up for operation, check the ops guard, the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is running and each product is visible to it. |
+| `/bstack:doctor` | Check the T3 host, the toolchain, the project's gates, Codex, `log.sh`, the secret scan, the merge guard, project hygiene and whether a notify channel is set. Where a repository is set up for operation, check the ops guard, the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is running and each product is visible to it. |
 | `/bstack:retro` | Run the sprint boundary's cross-story review and retrospective. |
 | `/bstack:codex` | `review` a commit, worktree, branch or codebase with Codex, or `ask` it a question. |
 | `/bstack:skeleton` | Write or extend the SpecDD skeleton for a sprint. |
@@ -260,18 +317,19 @@ line and a look at why something is slow included, goes to that product's PM or 
   nothing you said decides a question, the PM's own default stands. A preference you state
   that covers every product goes into the wiki as a standard. It accepts each sprint's demo and starts the next
   sprint in a new PM thread.
-- **Yours alone.** A scope or date change, a waiver, a push, a secret, money, the release
+- **Yours alone.** A scope or date change, a waiver, where anything runs or deploys, a push, a secret, money, the release
   walk-through, a go/no-go and anything that cannot be undone. So is a change of direction: a
   board recommendation that changes the scope, the architecture or the plan, or any change that
   replaces what merged stories built, whoever proposes it. Each waits for you in the PM's or the
-  chair's words, under a name of its own that you answer by, and the PM carries on with the
+  chair's words, under a number it keeps until you answer it, and the PM carries on with the
   plan as signed off. You are asked once: your answer is kept in the request file, and a PM
   that asks again gets your words. An option a PM only offers, with a default that takes none
   of these, is not put to you. A PM's own escalation
   names a default and a time. If you have not answered by then, that default applies, and it
   leaves the scope and the date as signed off: changing either takes your own words.
 - **The board.** While a product builds, the overseer convenes a status meeting 4 hours after
-  sign-off and every 8 hours after that, and only when a story has merged since the last one.
+  sign-off and every 8 hours after that, and only when a story has merged since the last one
+  and the product is not waiting on you alone.
   Setup asks for other hours, or never. The overseer dispatches the chair itself, as a
   delegated task from the home repo's thread, and starts no board thread. The PM holds merges
   while the board reads the tree, for at most two hours; a meeting that fails releases the
@@ -281,14 +339,16 @@ line and a look at why something is slow included, goes to that product's PM or 
   changed in each product. The overseer reads none of it itself: a reader child reads each
   product's gate, stories and threads and reports where it stands, with every question quoted
   in full. If the reader fails twice, the check says so under what needs you. A check shows
-  you only what is new at it, numbers nothing, and keeps the newest 20 decisions. It keeps
+  you only what is new at it, numbers the questions and nothing else, and keeps the newest 20
+  decisions. A product whose PM has stopped with a story it could build is told to carry on. It keeps
   `docs/watch.md`:
   what needs you, what was decided for you and one line per product. `/bstack:overseer seen`
   clears the decided list once you have read it. Its first line is the time of the last check.
 - **What it costs.** Each check is a fresh session and one reader run that reads every
   product: 72 of each a day at 20 minutes, whether or not anything changed. A board meeting is nine runs, eight member runs and
   a chair, and at the default hours a product that is building gets at most three a day.
-- **Is it still watching?** `/bstack:doctor` in the home repo says whether the scheduled check
+- **Is it still watching?** `/bstack:doctor` in the home repo says whether the thread still runs
+  the newest bstack installed, whether `docs/watch.md` has outgrown its shape, and whether the scheduled check
   is there, enabled and on time, and whether each product is still a repository and a T3
   project. Nothing else tells you that the checks have stopped.
 - **Wiki.** `wiki/` holds what is true across the products: contracts between them, shared
@@ -323,7 +383,8 @@ Git is the record: the claim, each status change and the merge are commits. So f
 what is true now: when something changes, the PM and its children rewrite or delete the old text
 instead of adding a note beside it, and the project's `AGENTS.md` says so. `docs/log.md` is the
 decision log, one timestamped line per decision with the why, appended only through the bundled
-`scripts/log.sh` and committed with the PM's next commit. SpecDD is optional and off by default:
+`scripts/log.sh` and committed with the PM's next commit. A thread keeps the bstack version it
+started with: after an upgrade, `log.sh` says so on every call until you carry on in a new thread. SpecDD is optional and off by default:
 opt in during planning and each sprint gets its `.sdd` contracts before any code. Projects started
 on 0.29 or earlier: see the 0.30.0 entry in [CHANGELOG.md](CHANGELOG.md) for cleanup commands.
 

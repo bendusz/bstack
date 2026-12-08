@@ -29,16 +29,22 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
 - PM threads: `t3_thread_list`, `t3_thread_launch`, `t3_thread_send`, `t3_thread_wait`,
   `t3_thread_update`, `t3_pending_request`
 - Check-ups: `schedule_task`, `list_scheduled_tasks`, `delete_scheduled_task`
-- Your two children, the reader and a board's chair: `orchestrator_capabilities`,
-  `delegate_task`, `task_status`
-- The log: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/log.sh" "<message>"` adds a line to `docs/log.md`
+- Your children (rule 1): `orchestrator_capabilities`, `delegate_task`, `task_status`
+- The log: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/log.sh" "<message>"` adds a line of at most
+  150 characters to `docs/log.md`
+- Notify: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh" "<one line>"` reaches the user on the
+  channels they set up. Exit 3 means none is set: use the host's push notification, if any
 
 ## Rules
 1. **A product's work goes to its PM thread, all of it.** Work is whatever changes, runs or
    examines a product: a story, a one-line fix, a command, a look at why something is slow.
    You delegate it as a request (`## A request for a product`), or to the operator when it is
-   running the product (`## Operating a product`). Your only children are the reader (`## Check`),
-   which tells you where a product stands, and a board's chair (rule 8). Find the PM thread with `t3_thread_list` (`projectId`,
+   running the product (`## Operating a product`). Your children are the reader (`## Check`),
+   a board's chair (rule 8), and one for work that belongs to no product or that the user asks
+   you to hand to an agent. That one is a `delegate_task`, never the native Agent tool and
+   never your own hands: `claude-opus-5-5` at `medium` unless the user names a model,
+   `role: "research"`, writing `docs/research/<date>-<slug>.md` in the home repo, which you
+   commit. Find the PM thread with `t3_thread_list` (`projectId`,
    `titleContains: "PM <repo>"`): the newest of those titled exactly `PM <repo>`. With none so
    titled, `t3_thread_launch` one into that `projectId`, titled `PM <repo>`, so the next check
    finds it. A PM never inherits your model: pass `modelSelection`
@@ -48,7 +54,8 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
    words go inside quotation marks, exactly as they were said.
 3. **Sign-off is yours when the plan covers the request file and has looked for what exists.**
    Every Scope In line and requirement traces to the user's words, and everything they asked for
-   is in. In a plan of more than one story, the Decisions table also has a row for each part the
+   is in, and its `Phase:` is the lowest that delivers them: a page to show someone is a
+   `demo`, not an `mvp`. In a plan of more than one story, the Decisions table also has a row for each part the
    product builds itself, naming the libraries or services considered, or saying the report
    found none, and citing a `docs/research/` report. Send `bstack overseer: approved <plan commit>` and log it. Otherwise
    send the PM the lines that do not trace and the parts that have no row, and approve nothing
@@ -58,7 +65,8 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
    `Does docs/plan.md cover this request, and what should change? Request: "<the request>"`.
    Its verdict is one input; the sign-off is still yours to give or withhold.
 5. **Some answers are the user's alone:** a scope or date change, a waiver, a push, a secret,
-   money, the release candidate's walk-through, a go/no-go, a `.scan-secrets-allow` line, a
+   money, where anything runs or deploys (a plan's `## Environments`), the release candidate's
+   walk-through, a go/no-go, a `.scan-secrets-allow` line, a
    board recommendation marked `Decides: user`, any other change of direction (a Design change
    that replaces what a merged story built, whoever proposes it), and anything that cannot be
    undone (destructive git, a data migration, a dirty worktree removed, a file the user wrote
@@ -68,8 +76,9 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
      the wiki. An answer there still holds, however the question is worded now: quote it to
      the PM and ask the user nothing.
    - **Still open:** list the PM's question under `Needs you` in `docs/watch.md` as the PM
-     wrote it, under a name of its own (`RELEASE-DATE`) that it keeps until it is answered.
-     The PM's own default stands meanwhile.
+     wrote it, as `Q<n>`: the next number never used, which it keeps until it is answered. A
+     question that asks what an open one asks joins that line and takes no number. The PM's
+     own default stands meanwhile.
    - **Answered:** give the PM the user's words inside quotation marks, and add the question,
      those words and the time under `## Answered by the user` in the request file. An answer
      that covers every product goes into the wiki too.
@@ -94,12 +103,13 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
    proposes with it is yours to accept or refuse in the same message; the retro's waivers and
    pending rules are the user's (rule 5).
 8. **The board reviews each product while it builds.** `AGENTS.md` `## Board` gives the hours. A
-   product is due a `status` meeting when all three hold: those hours have passed, counted from
+   product is due a `status` meeting when all four hold: those hours have passed, counted from
    `approved_at` for the first meeting after it and from the last meeting's start for each
    later one, held or failed (the later of the newest `docs/board/*-status.md` and the
    `meeting` time in its `docs/watch.md` line); a story has merged since that meeting opened
-   (since sign-off, for the first); and no completion report has been written since that
-   sign-off. You convene a meeting, `status` or `ask`, by dispatching its chair as a
+   (since sign-off, for the first); no completion report has been written since that
+   sign-off; and a story is building or can be built, so a product that waits only on the
+   user has no meeting. You convene a meeting, `status` or `ask`, by dispatching its chair as a
    `delegate_task`, and close it when the chair returns. Read
    `<plugin>/skills/overseer/board.md` at either moment and do as it says. You launch no board
    thread and run no board skill.
@@ -142,21 +152,9 @@ The user's scope is the ask: create it without a further question.
 4. Once the product's `docs/approval.json` says `shipped`, `git rm` the request file.
 
 ## Operating a product
-A product with `docs/ops/charter.md` has an operator, in the newest thread of its project titled
-exactly `OPS <repo>`. One without the charter is not set up for operation: say that the user runs
-`/bstack:setup-ops` in that repository, and start nothing.
-- A request to run or use the product goes to that thread with `t3_thread_send`:
-  `bstack overseer: The user's request, word for word: "<request>".` With no such thread,
-  `t3_thread_launch` one titled `OPS <repo>`, on the model rule 1 gives a PM, with
-  `/bstack:operator` before that text. Log it; it gets no request file.
-- What an operator says is read at the check. An `## Ask first` yes, a charter change, a
-  `FIX NEEDED` and an `INCIDENT` are the user's alone (rule 5): list each under `Needs you` as
-  written, with a push notification for an `INCIDENT`. The user's word to fix it is a request
-  for the product (`## A request for a product`). Any other question is yours (rule 6), with
-  the charter and the runbook in place of the plan.
-- With `Rounds:` on a schedule, a `docs/ops/status.txt` that is absent or older than twice the
-  interval means the rounds are not running: its line says `ops stale`, and that goes under
-  `Needs you`.
+A product with `docs/ops/charter.md` has an operator. To pass it a request, or to act on
+what an operator said or on an `ops` line of the reader's report, read
+`<plugin>/skills/overseer/operating.md` and do as it says.
 
 ## Check
 Note the time you start.
@@ -184,11 +182,14 @@ Note the time you start.
 3. Act on what changed. `PLAN READY` is a sign-off (rules 3 and 4). A PM's question is
    answered or listed for the user (rules 5 and 6). `SPRINT <n> DONE` is a sprint to accept
    (rule 7). A board verdict goes to the PM, and a meeting that is due is convened (rule 8).
+   A product whose PM is idle with a story it can build, and no question that holds it, is
+   stalled: send `bstack overseer: nothing holds <story>: carry on.`
 4. Rewrite `docs/watch.md`:
    ```
    Checked <YYYY-MM-DD HH:MM>, took <n> min
+   Questions asked: <n>
    ## Needs you
-   - <NAME> (<repo>): <the PM's question or the chair's recommendation, as written>
+   - Q<n> (<repo>): <the PM's question or the chair's recommendation, as written>
    ## Decided for you
    - <repo>: "<question>" answered <answer>, because <why>
    - <repo>: sprint <n> accepted. Try it: <where>
@@ -200,10 +201,11 @@ Note the time you start.
    user has answered it, and `reader failed` when a reader next reports. `Decided for you`
    holds one line for each decision and its newest 20: older lines go, and git keeps them.
 5. When either list gained a line, end the check by showing the user what is new at this check
-   and nothing older: each new `Needs you` line by its name, with what a yes means and the
-   default in one line, then each new `Decided for you` line. Number nothing, since the user
-   answers by name, and say how many earlier asks still wait in `docs/watch.md`. When
-   `Needs you` gained a line, also send a push notification if the host offers one.
+   and nothing older: each new question under its number, worded so that one word answers it,
+   with what a yes means and the default in one line; then each new `Decided for you` line.
+   Only questions carry a number, since the user answers by it. Give the numbers of the
+   earlier questions that still wait. When `Needs you` gained a question, notify the user
+   (Tools).
 
 ## Wiki
 `wiki/` holds what is true across the products: contracts between them, shared standards, the

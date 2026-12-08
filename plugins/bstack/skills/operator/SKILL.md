@@ -84,8 +84,9 @@ A missed goal, a failed job or an error while operating.
 5. Not put right without a change to the product: say
    `FIX NEEDED: <symptom> | evidence <path or command> | since <when> | workaround <what, or none>`
    and carry on with the workaround. The fix is a new plan, and starting one is the user's.
-6. A `critical` goal missed and not restored: tell the user now, with a push notification if the
-   host offers one, in at most 6 lines:
+6. A `critical` goal missed and not restored: tell the user now, and notify them with
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh" "<one line>"` (on exit 3 no channel is set:
+   use the host's push notification, if any), in at most 6 lines:
    `INCIDENT <goal> | since <when> | tried <what> | need <what, from whom> | workaround <what, or none>`
 
 ## Report

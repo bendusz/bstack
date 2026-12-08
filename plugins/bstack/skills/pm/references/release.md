@@ -1,6 +1,6 @@
-# Release: production
+# Release: prod and expansion
 
-Load only when the plan's `Release:` is `production`, once `docs/acceptance.json` is `accepted`
+Load only when the plan's `Phase:` is `prod` or `expansion`, once `docs/acceptance.json` is `accepted`
 at the release candidate's sha (`acceptance.md`).
 
 ## Go/no-go is binding

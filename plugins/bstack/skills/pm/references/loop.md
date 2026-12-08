@@ -12,6 +12,10 @@ Every status change below is a mark. Log decisions made without asking the same 
 **Gates** are the plan's `## Commands` test, lint and build, `N/A` where none exists. `setup`
 is not a gate: it is what makes a fresh worktree able to run them.
 
+**Phase.** The plan's `Phase:` decides which steps below run and where the fix cap is
+(`phases.md` `## What each phase runs`). Read that table at each sprint's first claim. A step the
+phase skips is passed over: dispatch nothing for it and record nothing.
+
 **Dispatch** is `host.md` `## Dispatch` with the `roles.md` model and brief. Keys are
 `<id>-<role>-<round>`, `round` the current `pm-exec.rounds`. A second dispatch of a role in the
 same round adds a letter (`S1-2-reviewer-1b`): T3 answers a reused key with the original child.
@@ -26,7 +30,7 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
      review first, `isolation: "shared"`, key `<id>-design-0`. Triage as step 6; write each
      ruling into the story's Context and commit it before the build. It spends no fix round.
 
-2. **Tests first**, when the story has testable acceptance criteria.
+2. **Tests first**, when the phase runs it and the story has testable acceptance criteria.
    - Dispatch a builder with the tests-only GOAL, `isolation: "worktree"`, BRANCH
      `pm/<id>-<slug>-tests`. Record its thread, branch and worktree in `pm-exec` and commit them,
      so a resume can find it (`state.md` `## Resume`); status stays `claimed`.
@@ -61,17 +65,23 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    A red gate, a path outside `touches` or an edited acceptance test is a Fix item (step 6).
    Only a green, in-scope build goes to review.
 
-5. **Review.** Mark `reviewing`. Dispatch the reviewer, `isolation: "shared"`, WORKTREE the
+5. **Review**, unless the phase has none: then go to step 8. Mark `reviewing`. Dispatch the
+   reviewer, `isolation: "shared"`, WORKTREE the
    recorded one, in the family opposite the build's `role_model`, with a neutral brief
-   (`roles.md` `## The brief`). Add a second, `focus:` reviewer when the story's `Review focus:`
-   is not `none`, or the diff touches auth, untrusted input, a hot path or module structure.
-   After a fix round, PRIOR lists the round's Fix items. A review counts only when its COMMIT is
+   (`roles.md` `## The brief`). From `mvp` on, add a second, `focus:` reviewer when the story's
+   `Review focus:` is not `none`, or the diff touches auth, untrusted input, a hot path or
+   module structure. A review counts only when its COMMIT is
    the branch head; otherwise dispatch it again with a letter on the key.
+   - **After a fix round the review is of the round.** BASE is the head the last review
+     covered, `<branch>@<that sha>`, so the reviewer's diff is what the round changed, and PRIOR
+     lists the round's Fix items. The story's first review has read the rest.
    - `PASS` from every reviewer: record `review: PASS <head sha>` and verify (step 7).
    - `CONCERNS`: minors only. Fix them in a round if cheap, else note them; record the review
      at the head it covered, then verify. A later code commit needs a new review at the new head;
      only commits to PM records and a clean merge of `<integration>` (step 8) keep it.
-   - `FAIL`: a `block` or `major` is open. Fix (step 6).
+   - `FAIL`: a `block` or `major` is open. Fix (step 6). When the phase stops a merge on none
+     of them, write each to the plan's `## Known limits`, record the review at its head and go
+     on.
 
 6. **Fix.** You are the lead reviewer, not an aggregator. Check every finding against the code,
    even when both reviewers report it. A "what if this is null" counts only if a call path can
@@ -79,8 +89,18 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    missing context. Be slower to dismiss security and correctness than style.
    - Triage into **Fix** and **Dismissed**, each dismissal with a one-line reason. Log the
      dismissals; the user can overrule them. An empty Fix list uses no round: verify (step 7).
-   - **Cap: 3 rounds.** If `rounds` is already 3 and a `block` or `major` is open, go to step 10.
-     Else increment `rounds` and mark `fixing` first.
+   - **A new finding on code no fix round touched** is one the story's first review read and
+     let through. After round 0 it is a Fix item only as a `block` the reviewer showed with a
+     command and its output. Anything else is dismissed from the round and written to the
+     plan's `## Known limits`, where the user sees it at the demo.
+   - **Cap: the phase's fix rounds,** 3 from `mvp` on. Below it, increment `rounds` and mark
+     `fixing` first. At it, with a `block` open, go to step 10. With only a `major` open, the
+     plan's `At the cap:` decides, and you ask nobody:
+     - `ask`: step 10.
+     - `one more`: a single extra round, then step 10.
+     - `carry`: write each open `major` to `## Known limits`, record
+       `review: CARRIED <head sha>` and verify (step 7). The merge guard takes that record
+       only under this plan line.
    - `t3_thread_send` the Fix list to the recorded builder `thread`, never a reviewer's raw output,
      key `<id>-fix-<round>`, naming the branch and worktree. One line per item:
      `F<n> <sev> <file:line> | behaviour to pin | test file | done when <proof>`
@@ -91,7 +111,7 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    - When the builder returns: re-gate (step 4), then a new review dispatch (step 5) with the
      new round in its key. Never a send to an old reviewer thread.
 
-7. **Verify.** Dispatch the verifier, `isolation: "shared"`, on the recorded worktree, key
+7. **Verify**, where the phase runs it. Dispatch the verifier, `isolation: "shared"`, on the recorded worktree, key
    `<id>-verifier-<round>`. The brief lists the gates, PRIOR the `block` and `major` findings with
    their resolutions, and `<main checkout>/docs/evidence/<id>/` for artifacts. A user-visible
    criterion needs running-app evidence (`host.md` `## Evidence and secrets`); name any project
@@ -104,7 +124,7 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
 8. **Ship.**
    - If `docs/gate.txt` says `FAIL` and the story is not tagged `fixes-gate`, stop: no merge
      (Floor 1). Take a story that fixes the gate, or escalate.
-   - Check the story against the Design. Dispatch the technical writer (`roles.md`),
+   - Check the story against the Design, where the phase runs it. Dispatch the technical writer (`roles.md`),
      `isolation: "shared"`, on the recorded worktree, key `<id>-writer-<round>`. GOAL names the
      main checkout's `docs/plan.md`; DONE WHEN: every file in the diff read against its Design.
      - `gap`: the build settled what the Design does not say, and you approve it. Write the
@@ -153,8 +173,8 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    - A merge conflict goes back to that story's builder as a Fix round, since you never write
      the code. One it cannot resolve cleanly inside `touches` blocks the story (step 10).
 
-10. **Blocked.** Mark `blocked` with the reason in the log line. Escalate to the user, with a push
-    notification if the host offers one, in at most 6 lines:
+10. **Blocked.** Mark `blocked` with the reason in the log line. Escalate to the user and notify
+    them (`host.md` `## Notify`), in at most 6 lines:
     `DECISION NEEDED | options with cost | what each skips | default if no answer by <time> | evidence path`
     - Once it was reviewed, append its ledger row with status `blocked` (step 8's call).
     - Keep its worktree and branches; a blocked or dirty worktree is never removed.

@@ -25,17 +25,20 @@ stands, and why things were decided. Everything else is branches, commits and tr
 The claim commit, on the integration branch and before any dispatch, appends to the story:
 ```
 ## Execution
-<!-- pm-exec: {"role_model":"<role provider/model effort>","thread":"<childThreadId>","branch":"pm/S<sprint>-<n>-<slug>","worktree":"<absolute path>","status":"<claimed|building|built|reviewing|fixing|verified|merged|blocked>","rounds":0,"gates":"PASS <sha>","review":"PASS <sha>","verifier":"<PASS|FAIL|UNKNOWN> <sha>|WAIVED","writer":"PASS <sha>|WAIVED"} -->
+<!-- pm-exec: {"role_model":"<role provider/model effort>","thread":"<childThreadId>","branch":"pm/S<sprint>-<n>-<slug>","worktree":"<absolute path>","status":"<claimed|building|built|reviewing|fixing|verified|merged|blocked>","rounds":0,"gates":"PASS <sha>","review":"<PASS|CARRIED> <sha>","verifier":"<PASS|FAIL|UNKNOWN> <sha>|WAIVED","writer":"PASS <sha>|WAIVED"} -->
 ```
 - `role_model` is the builder's model as dispatched, such as `builder claudeAgent/claude-opus-5-5
   high`. `thread`, `branch` and `worktree` come from the builder's
   dispatch and its BRANCH/WORKTREE line (`host.md` `## Dispatch`).
 - `gates` is absent until `loop.md` step 8 gates the up-to-date branch: `PASS <sha>` of that head.
-  `review` is the head every reviewer passed (`loop.md` step 5), and `writer` the head the
-  technical writer passed (step 8).
+  `review` is the head every reviewer passed (`loop.md` step 5), or `CARRIED` at the head where
+  the plan's `At the cap: carry` let an open `major` through (step 6), and `writer` the head the
+  technical writer passed (step 8). A field whose step the phase skips stays absent
+  (`phases.md`).
 - Tests first (`loop.md` step 2) records its child in those three fields, still `claimed`. Once
   its tests are accepted, one line goes under the `pm-exec`: `Tests: <tests sha> <test paths>`.
-- `rounds` counts fix rounds. Increment and commit it before the round's dispatch; the cap is 3.
+- `rounds` counts fix rounds. Increment and commit it before the round's dispatch; the cap is
+  the phase's (`phases.md`).
 - `verifier` is absent until the first verification, then the verifier's `STATUS` and `COMMIT`
   (`roles.md` `## verifier`). `merged` is terminal; the block stays as history.
 - Only you edit the block, in your commits on the integration branch. Story branches never do.
@@ -58,7 +61,7 @@ the operator's `status.txt`, `log.md` and `runbook.md` under `docs/ops/`. Nothin
 
 ## Log
 - `docs/log.md` in the main checkout is the decision log, tracked, headed `# Decision log`. Each
-  line is `YYYY-MM-DD HH:MM  <message>`, with the message at most 100 characters.
+  line is `YYYY-MM-DD HH:MM  <message>`, with the message at most 150 characters.
 - Append only with `bash "<plugin>/scripts/log.sh" "<message>"`, never by editing
   the file. It works from any worktree or submodule and writes that repo's main checkout's file.
 - Log sign-off, each claim, build, fix round, block and merge, and every decision you make

@@ -27,6 +27,8 @@ Check, in order, each with its evidence:
    behind the plan's `## Commands` (or, before a plan exists, what the manifests and lockfiles
    name): each resolves on `PATH`, with its version from a `--version` probe, and install has been
    run (`node_modules`, a venv, a lockfile in sync). This shows the tools exist, not that gates pass.
+   Where the plan's `## Environments` puts the gates on another machine, probe there, through
+   the transport its commands use, and install nothing on this one.
    `UNKNOWN` too when the gates need installed dependencies and the plan's `setup` is missing or
    `N/A`: every builder starts in a fresh worktree that could not run them.
 3. **Gates**, `PASS`, `FAIL`, `UNKNOWN` or `N/A`. Run each of the plan's `test`, `lint` and `build`
@@ -44,8 +46,12 @@ Check, in order, each with its evidence:
    restoring Codex in T3, or an explicit change of workflow the user approves and the log records.
    Never move a Codex default to a Claude model on your own: same-family review breaks the
    hard rule that the reviewer is never the builder.
-5. **Decision log**, `OK` or `MISSING`. `"${CLAUDE_PLUGIN_ROOT}/scripts/log.sh"` exists and is
-   executable (`test -x`). Do not call it: a call writes a line.
+5. **Decision log**, `OK`, `MISSING` or `STALE`. `"${CLAUDE_PLUGIN_ROOT}/scripts/log.sh"` exists
+   and is executable (`test -x`). Do not call it with a message: that writes a line. Run
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/log.sh" --check`, which writes nothing. Exit 4 is
+   `STALE`: a newer bstack is installed than the one this session loaded, so its rules and
+   scripts are the old ones. Quote the line it prints and tell the user to carry on in a new
+   thread.
 6. **Secret scan**, `OK`, `MISSING`, `OUTDATED` or `BYPASSED`. Check `pre-push` in the `hooks`
    directory of `git rev-parse --git-common-dir`. If `git config core.hooksPath` prints a path,
    git ignores that hook: `BYPASSED` unless the `pre-push` under that path calls it; name the path
@@ -58,9 +64,10 @@ Check, in order, each with its evidence:
    unasked). Install it as `references/scaffold.md` says.
 
 7. **Merge guard**, `OK`, `OFF` or `BROKEN`. Feed it a payload it must refuse:
-   `printf '{"cwd":"%s","tool_input":{"command":"BSTACK_NO_ENFORCE=1 git merge pm/S0-0-doctor"}}' "$PWD" | bash "${CLAUDE_PLUGIN_ROOT}/scripts/merge-guard.sh"`
-   Exit 2 naming "the user's switch" is `OK`; anything else is `BROKEN`, with the output quoted
-   (no jq, python3 or node is the usual cause). `OFF` when `printenv BSTACK_NO_ENFORCE` prints
+   `v=BSTACK_NO; printf '{"cwd":"%s","tool_input":{"command":"%s_ENFORCE=1 git merge pm/S0-0-doctor"}}' "$PWD" "$v" | bash "${CLAUDE_PLUGIN_ROOT}/scripts/merge-guard.sh"`
+   Run it as written: the live hook reads your command first and refuses one that spells the
+   switch out. Exit 2 naming "the user's switch" is `OK`; anything else is `BROKEN`, with the
+   output quoted (no jq, python3 or node is the usual cause). `OFF` when `printenv BSTACK_NO_ENFORCE` prints
    `1`: story merges go unchecked, and only the user unsets it. This proves the script, not that
    Claude Code loaded the hook: `/hooks` lists it.
 8. **Hygiene**, warnings only. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/hygiene.sh"` from the main
@@ -83,9 +90,14 @@ Check, in order, each with its evidence:
    - **Runbook**, `OK` or `STALE`. `STALE` when `docs/approval.json` has a `shipped_sha` and
      the runbook's `Version:` differs from it, or a recipe is marked `unconfirmed`: name each.
 
+10. **Notify**, `OK` or `NONE`. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh" --check` counts
+    the channels in the user's notify file and sends nothing. Exit 3 is `NONE`: a role reaches
+    the user only through the host's push notification. The header of that script says how a
+    channel is added.
+
 End with a one-line verdict: ready only when the host, toolchain, Codex, log, secret scan and
 merge guard checks are `OK` and every gate is `PASS` or `N/A`. Otherwise name the blockers and
-what each needs. Hygiene warnings and the operation lines never block; list them after the
+what each needs. Hygiene warnings, the operation lines and the notify line never block; list them after the
 verdict, with what each needs: `/bstack:setup-ops` schedules rounds that are `MISSING`, a
 `PAUSED` task is the user's to resume in T3, and `/bstack:operator round` brings the runbook up
 to date.
@@ -111,6 +123,14 @@ each with its evidence:
 5. **Board hours.** Name the `Status meeting:` line under `## Board` and what it costs: nine
    runs a meeting, and how many meetings a day those hours allow each product that is building
    (three at the default).
+6. **Notify**, as step 10 above: `NONE` means a question that stops a product reaches the user
+   only through the host's push notification.
+7. **Plugin**, `OK` or `STALE`, as step 5 above reads it from `log.sh --check`. The scheduled
+   check starts a fresh session each time and is never stale; a long-running overseer thread
+   can be.
+8. **Watch file**, `OK` or `LARGE`. `LARGE` when `docs/watch.md` is over 16 KB (`wc -c`) or
+   `grep -n '^## '` shows a heading other than `## Needs you`, `## Decided for you` and
+   `## Products`. The next check writes it anew; git keeps what goes.
 
 End with a one-line verdict: watching only when the host and the scheduled check are `OK` and
 every product is `OK`. Otherwise name what each needs; `/bstack:setup-home` schedules a

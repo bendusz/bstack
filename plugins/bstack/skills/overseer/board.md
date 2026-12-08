@@ -28,6 +28,7 @@ its absolute path. Rule 8 of the overseer's skill says when a `status` meeting i
    - Repository: <the product's absolute root> · Branch: <branch> · Baseline: <sha>, <clean | dirty>
    - Managed: yes, integration branch <name>
    - Goal and milestone: from the plan
+   - Open questions: <each `Needs you` line for this product, with its number, or none>
    - Minutes: <the product's absolute root>/docs/board/<stamp>-<mode>.md
    - sponsor: <target JSON>
    - engineering: <target JSON>

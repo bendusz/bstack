@@ -72,8 +72,12 @@ OPEN: <risks, out-of-scope notes, what is not done>
   diff: review the story's approach to storage, data model, migration or versioning.
 - Check each DONE WHEN item, correctness, security and `AGENTS.md` conventions; a `.sdd` `Must` or
   `Exposes` breach is `major`. Read beyond the diff only to check a consequence you can name.
-- `block` breaks correctness, security or a criterion; `major` must not merge unfixed; `minor` is
-  polish, at most five (a function doing several jobs, a duplicated block, a flag argument).
+- `block` breaks a criterion, or correctness or security for an input a caller sends today, shown
+  by a command and its output. `major` is the same where you could not run it. `minor` is what
+  needs a setting or a caller nobody has, and polish, at most five (a function doing several
+  jobs, a duplicated block, a flag argument).
+- With PRIOR, the diff is one fix round: mark each PRIOR item `closed` or `open`, and outside
+  that diff report only a `block`.
 - `focus:` adds `design` (boundaries, coupling, `Owns`), `security` (injection, authz, secrets,
   input, crypto, dependencies) or `performance` (growth, data access, memory).
 - STATUS: PASS, CONCERNS (minors only) or FAIL (any block or major). Before OPEN, one line each:

@@ -1,6 +1,7 @@
 # Retro: the sprint boundary
 
 Run when every story in the sprint is `merged`, or `blocked` and escalated, or on `/bstack:retro`.
+`## 0` and `## 1` run only where the plan's phase runs them (`phases.md`).
 
 ## 0. Journey gate
 The sprint does not close until the plan's `## Acceptance` journeys that exist so far pass. Story

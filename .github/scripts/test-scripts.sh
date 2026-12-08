@@ -11,6 +11,7 @@ guard=$root/plugins/bstack/scripts/merge-guard.sh
 ledger=$root/plugins/bstack/scripts/ledger.sh
 hygiene=$root/plugins/bstack/scripts/hygiene.sh
 opsguard=$root/plugins/bstack/scripts/ops-guard.sh
+notify=$root/plugins/bstack/scripts/notify.sh
 fails=0; n=0
 work=$(mktemp -d "${TMPDIR:-/tmp}/bstack-test.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
@@ -287,6 +288,46 @@ expect "guard: sh -c outside a bstack project passes" 0 "" hook "$work/plain" "s
 expect "guard: the doctor's probe is refused anywhere" 2 "the user's switch" hook "$work" "BSTACK_NO_ENFORCE=1 git merge pm/S0-0-doctor"
 cd "$work/repo" || exit 2
 
+# The doctor's check feeds the guard a payload it must refuse. The live hook reads the doctor's
+# own command first, so that command builds the switch's name in two halves.
+doctor='v=BSTACK_NO; printf '"'"'{"cwd":"%s","tool_input":{"command":"%s_ENFORCE=1 git merge pm/S0-0-doctor"}}'"'"' "$PWD" "$v" | bash "/plugin/scripts/merge-guard.sh"'
+expect "guard: the doctor's own command passes the live hook" 0 "" hook "$mg" "$doctor"
+doctor_payload() { local v=BSTACK_NO; printf '{"cwd":"%s","tool_input":{"command":"%s_ENFORCE=1 git merge pm/S0-0-doctor"}}' "$mg" "$v" | bash "$guard"; }
+expect "guard: the payload the doctor feeds it is refused" 2 "the user's switch" doctor_payload
+
+# --- merge-guard.sh: the plan's phase and its cap ---
+cd "$work" && git init -q -b main mgp && cd mgp || exit 2
+git config user.name test && git config user.email test@example.invalid
+mkdir -p docs/stories src && echo '{"status":"approved"}' > docs/approval.json
+printf '# S1-1: a\n<!-- pm-meta: {"touches":["src/"]} -->\n\n## Execution\n<!-- pm-exec: {"status":"claimed","rounds":0} -->\n' > docs/stories/S1-1-a.md
+plan() { # plan <phase> <at the cap>: rewrite the plan's Delivery lines, commit on main
+  printf '# Plan\n\n## Delivery\n- Phase: %s\n- At the cap: %s\n\n## Waivers\n| what | why | date | who | cost seen so far |\n|---|---|---|---|---|\n' "$1" "$2" > docs/plan.md
+  commit "plan: $1, $2"
+}
+pexec() { # pexec <fields after rounds, each led by a comma>: rewrite S1-1's pm-exec, commit on main
+  sed -i.bak "s|<!-- pm-exec:.*|<!-- pm-exec: {\"status\":\"built\",\"rounds\":0$1} -->|" docs/stories/S1-1-a.md
+  rm -f docs/stories/S1-1-a.md.bak; commit "state"
+}
+echo base > src/a.txt && plan poc ask
+mgp=$PWD
+branch pm/S1-1-a; echo built >> src/a.txt; commit build; ph=$(git rev-parse HEAD); git switch -q main
+expect "guard: a poc still needs its gates" 2 "no 'gates: PASS" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\""
+expect "guard: a poc merges on its gates alone" 0 "" hook "$mgp" "$M"
+plan demo ask
+expect "guard: a demo needs a review" 2 "no 'review: PASS" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""
+expect "guard: a demo merges on gates and review, with no verifier or writer" 0 "" hook "$mgp" "$M"
+plan mvp ask
+expect "guard: an mvp needs the verifier" 2 "no 'verifier: PASS" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"CARRIED $ph\",\"verifier\":\"PASS $ph\",\"writer\":\"PASS $ph\""
+expect "guard: a carried review is refused where the plan asks at the cap" 2 "does not say 'At the cap: carry'" hook "$mgp" "$M"
+plan mvp carry
+expect "guard: a carried review passes where the plan carries at the cap" 0 "" hook "$mgp" "$M"
+plan mvp "one more"
+expect "guard: one more round at the cap carries nothing" 2 "has 'one more'" hook "$mgp" "$M"
+cd "$mg" || exit 2
+
 # --- ledger.sh (in the merge-guard repository, where S1-1 has a pm-exec) ---
 cd "$mg" || exit 2
 W="builder=claude-opus-5-5:14m reviewer=gpt-6.2-astra:6m"
@@ -346,8 +387,8 @@ cd "$work/repo" || exit 2
 # --- log.sh ---
 expect "log: writes a line" 0 "" bash "$logsh" "first line"
 expect "log: the file has the heading and the line" 0 "first line" cat docs/log.md
-expect "log: 100 two-byte characters fit" 0 "" bash "$logsh" "$(printf 'é%.0s' $(seq 1 100))"
-expect "log: 101 characters are refused" 1 "limit is 100" bash "$logsh" "$(printf 'x%.0s' $(seq 1 101))"
+expect "log: 150 two-byte characters fit" 0 "" bash "$logsh" "$(printf 'é%.0s' $(seq 1 150))"
+expect "log: 151 characters are refused" 1 "limit is 150" bash "$logsh" "$(printf 'x%.0s' $(seq 1 151))"
 expect "log: a newline is refused" 1 "newline" bash "$logsh" "two
 lines"
 expect "log: an empty message is refused" 1 "empty" bash "$logsh" ""
@@ -358,10 +399,50 @@ expect "log: the operator's log has its heading" 0 "# Operations log" head -1 do
 expect "log: the operator's line is the last of its log" 0 "G1 missed, restarted" tail -1 docs/ops/log.md
 expect "log: the operator's line is not in the decision log" 1 "" grep -q "G1 missed" docs/log.md
 expect "log: another second word is refused" 1 "at most the word ops" bash "$logsh" "a line" other
+# A session keeps the plugin path it started with. Two installed versions side by side:
+mkdir -p "$work/cache/2.9.0/scripts" "$work/cache/2.10.0/scripts" "$work/cache/notes/scripts"
+cp "$logsh" "$work/cache/2.9.0/scripts/log.sh"; cp "$logsh" "$work/cache/2.10.0/scripts/log.sh"
+cp "$logsh" "$work/cache/notes/scripts/log.sh"
+expect "log: the repository's own copy has nothing to compare" 0 "not run from a versioned install" bash "$logsh" --check
+expect "log: --check on the newest version passes" 0 "bstack 2.10.0, the newest installed" bash "$work/cache/2.10.0/scripts/log.sh" --check
+expect "log: --check on an older version is exit 4" 4 "bstack 2.10.0 is installed and this session still runs 2.9.0" bash "$work/cache/2.9.0/scripts/log.sh" --check
+expect "log: --check wrote nothing" 1 "" grep -q -e "--check" docs/log.md
+expect "log: an older version still writes its line, and says so" 0 "carry on in a new thread" bash "$work/cache/2.9.0/scripts/log.sh" "from an old session"
+expect "log: the old session's line is in the log" 0 "from an old session" tail -1 docs/log.md
+newest_quiet() { bash "$work/cache/2.10.0/scripts/log.sh" "from the newest" 2>&1 | wc -c | tr -d ' '; }
+expect "log: the newest version says nothing" 0 "0" newest_quiet
 cd ../remote.git || exit 2
 expect "log: a bare repository is refused" 1 "main checkout" bash "$logsh" bare
 cd "$work" || exit 2
 expect "log: outside a repository is refused" 1 "not inside a git repository" bash "$logsh" nogit
+
+# --- notify.sh ---
+# A stub curl on PATH records what it was given: its arguments, then the body from stdin.
+mkdir -p "$work/bin" && nf=$work/notify-file && sent=$work/notify-sent
+printf '#!/bin/sh\n{ printf "%%s\\n" "$@"; cat; printf "\\n"; } >> "%s"\ncase " $* " in *fail.invalid*) exit 22 ;; esac\n' "$sent" > "$work/bin/curl"
+chmod 755 "$work/bin/curl"
+ntf() { PATH="$work/bin:$PATH" BSTACK_NOTIFY_FILE=$nf bash "$notify" "$@"; }
+quiet() { ntf "$@" 2>&1 | grep -c invalid; }   # how many output lines name a host
+expect "notify: no file means no channel" 3 "no channel is set" ntf "work stopped"
+printf '# my channels\n\n' > "$nf"
+expect "notify: a file of comments means no channel" 3 "no channel is set" ntf "work stopped"
+printf 'json content https://hooks.invalid/a b\ntext https://push.invalid/topic\nrun printf "%%s" > "%s/ran"\n' "$work" >> "$nf"
+expect "notify: --check counts the channels and sends nothing" 0 "3 channels" ntf --check
+expect "notify: --check sent nothing" 1 "" test -e "$sent"
+expect "notify: every channel takes the message" 0 "sent to 3 of 3" ntf 'Q4 "release" needs you \ storefront'
+expect "notify: the JSON body escapes quotes and backslashes" 0 '{"content":"Q4 \"release\" needs you \\ storefront"}' cat "$sent"
+expect "notify: the URL keeps its spaces and follows --" 0 'https://hooks.invalid/a b' cat "$sent"
+expect "notify: the text channel posts the message itself" 0 'text/plain' cat "$sent"
+expect "notify: the run channel gets the message as one argument" 0 'Q4 "release" needs you \ storefront' cat "$work/ran"
+printf 'json content https://fail.invalid/x\nmail someone\njson 9bad https://hooks.invalid/a\n' > "$nf"
+expect "notify: every channel failing is exit 1" 1 "line 1 (json) failed" ntf "work stopped"
+expect "notify: an unknown kind is named by its line" 1 "line 2: not a json, text or run channel" ntf "work stopped"
+expect "notify: a json line with a bad field is named by its line" 1 "line 3: json needs a field name and a URL" ntf "work stopped"
+expect "notify: it never prints a URL" 1 "0" quiet "work stopped"
+expect "notify: a newline is refused" 2 "newline" ntf "two
+lines"
+expect "notify: an empty message is refused" 2 "empty" ntf ""
+expect "notify: two arguments are refused" 2 "expected one argument" ntf a b
 
 # --- ops-guard.sh ---
 # ohook <cwd> <command> [env...]: feed the ops guard a PreToolUse payload.

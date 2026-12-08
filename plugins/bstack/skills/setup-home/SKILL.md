@@ -51,7 +51,12 @@ pointer, and step 4 also registers a pointer that is not a T3 project. Skip step
 7. Ask how often to check on the products, 20 minutes by default, or never. Then `schedule_task`
    with prompt `/bstack:overseer check`, `schedule` `{"type":"interval","everyMs":<ms>}`,
    `bindToCurrentThread: true` and `freshSession: true`, so each check starts clean and reads
-   where things stand from disk. Tell the user when the next one runs.
+   where things stand from disk. Tell the user when the next one runs. Then ask how the
+   overseer reaches them when work stops on them: the host's push notification, which needs
+   nothing, or a channel of their own (a webhook such as Discord, Slack or ntfy, or a
+   command). A channel is one line in their notify file; the header of
+   `<plugin>/scripts/notify.sh` gives the path and the kinds of line. Take a URL through
+   `request_secret` with `delivery: "file"`, add the line, and run `notify.sh --check`.
 8. Commit what you created and log it: `bash "<plugin>/scripts/log.sh" "home set up: <n> repos, check every <interval>"`.
 9. Tell the user the home repo is set up and that `/bstack:overseer` is how they work in it.
 

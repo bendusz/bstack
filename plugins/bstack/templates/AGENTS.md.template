@@ -9,6 +9,9 @@
 - Build: `<cmd or N/A>`
 - Run: `<cmd or N/A>`
 
+## Environments
+<the plan's table: where code is edited, where the gates and services run, where it deploys, and what an agent may do in each>
+
 ## Layout
 <three to eight lines: top-level directories and what lives where>
 
