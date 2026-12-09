@@ -77,6 +77,10 @@ grep -q 'skills/overseer/board\.md' "$b/skills/overseer/SKILL.md" || { miss=1; b
 [ -f "$b/skills/overseer/operating.md" ] || { miss=1; bad "named but missing: skills/overseer/operating.md"; }
 grep -qx '## Operating a product' "$b/skills/overseer/operating.md" 2>/dev/null || { miss=1; bad "overseer/operating.md lacks '## Operating a product'"; }
 grep -q 'skills/overseer/operating\.md' "$b/skills/overseer/SKILL.md" || { miss=1; bad "overseer/SKILL.md never names operating.md"; }
+# Its check names stalled.md, which holds what it does with a product that has not moved.
+[ -f "$b/skills/overseer/stalled.md" ] || { miss=1; bad "named but missing: skills/overseer/stalled.md"; }
+grep -qx '## Still' "$b/skills/overseer/stalled.md" 2>/dev/null || { miss=1; bad "overseer/stalled.md lacks '## Still'"; }
+grep -q 'skills/overseer/stalled\.md' "$b/skills/overseer/SKILL.md" || { miss=1; bad "overseer/SKILL.md never names stalled.md"; }
 [ "$miss" -ne 0 ] || ok "every named reference, template, soul and stake exists"
 
 # 3b. Token budgets. pm/SKILL.md loads every session; acceptance.md and release.md load only
@@ -105,7 +109,7 @@ for pair in builder:2005:PRIOR reviewer:2200:PRIOR verifier:1744:PRIOR \
 done
 
 # 4. ${CLAUDE_PLUGIN_ROOT} is substituted only in a SKILL.md body and hooks.json: references say <plugin>.
-if grep -rn 'CLAUDE_PLUGIN_ROOT' "$refs" "$b/templates" "$b/skills/board/souls.md" "$b/skills/overseer/reader.md" "$b/skills/overseer/board.md" "$b/skills/overseer/operating.md"; then
+if grep -rn 'CLAUDE_PLUGIN_ROOT' "$refs" "$b/templates" "$b/skills/board/souls.md" "$b/skills/overseer/reader.md" "$b/skills/overseer/board.md" "$b/skills/overseer/operating.md" "$b/skills/overseer/stalled.md"; then
   bad "a reference or template uses \${CLAUDE_PLUGIN_ROOT}; write <plugin> there"
 else ok "no \${CLAUDE_PLUGIN_ROOT} outside a SKILL.md body"; fi
 for f in "$b"/skills/*/SKILL.md; do
@@ -119,12 +123,31 @@ for m in $(grep -rhoE '(claude-(opus|sonnet|haiku|fable)|gpt)-[0-9][0-9a-z.-]*[0
 done
 [ "$unknown" -ne 0 ] || ok "every model id is pinned"
 
+# 5b. Tool names are pinned the same way. A name with an underscore in backticks, or after the
+#     mcp__t3-code__ prefix, is a T3 tool in the first list or a record field in the second.
+#     Anything else is a misspelling or a tool nobody checked: a skill that names a tool the host
+#     lacks fails only when an agent reaches that line.
+tools="delegate_task delete_scheduled_task link_pull_request list_scheduled_tasks
+  orchestrator_capabilities request_secret schedule_task t3_pending_request t3_project_create
+  t3_project_list t3_thread_launch t3_thread_list t3_thread_read t3_thread_send t3_thread_update
+  t3_thread_wait task_cancel task_status unwatch_pull_request watch_pull_request"
+fields="approved_at node_modules plan_commit rc_sha role_model shipped_at shipped_sha"
+tools=$(printf '%s' "$tools" | tr -s ' \n' ' '); unknown=0
+# shellcheck disable=SC2016  # the backticks are Markdown's, matched as written
+for t in $(grep -rhoE '`[a-z0-9]+(_[a-z0-9]+)+`' "$b" README.md | tr -d '`' | sort -u); do
+  case " $tools $fields " in *" $t "*) ;; *) unknown=1; bad "'$t' is neither a pinned T3 tool nor a record field in check.sh" ;; esac
+done
+for t in $(grep -rhoE 'mcp__t3-code__[a-z0-9_]+' "$b" README.md | sed 's/^mcp__t3-code__//' | sort -u); do
+  case " $tools " in *" $t "*) ;; *) unknown=1; bad "T3 tool '$t' is not in check.sh's pinned list" ;; esac
+done
+[ "$unknown" -ne 0 ] || ok "every T3 tool name is pinned"
+
 # 6. The only code in the plugin is its scripts, executable, with LF endings, and the hook that
 #    runs one of them.
-scripts="hygiene.sh ledger.sh log.sh merge-guard.sh notify.sh ops-guard.sh scan-secrets.sh"
+scripts="hygiene.sh ledger.sh log.sh merge-guard.sh notify.sh ops-guard.sh scan-secrets.sh wiki-index.sh"
 code=$(git ls-files "$b" | grep -vE '\.(md|json|template)$' | sort | tr '\n' ' ')
 want=$(for s in $scripts; do printf '%s/scripts/%s ' "$b" "$s"; done)
-if [ "$code" = "$want" ]; then ok "the plugin's only code is its seven scripts"
+if [ "$code" = "$want" ]; then ok "the plugin's only code is its eight scripts"
 else bad "unexpected non-prose files in the plugin: $code"; fi
 if grep -q '"PreToolUse"' "$b/hooks/hooks.json" 2>/dev/null \
    && grep -q 'CLAUDE_PLUGIN_ROOT}/scripts/merge-guard.sh' "$b/hooks/hooks.json" \

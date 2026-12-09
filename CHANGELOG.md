@@ -3,6 +3,57 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.3.0 - 2026-12-08
+
+Three things another agent harness does that bstack did not, and one from a skill that lays
+out folders for an agent, each cut to what a file in the repository can hold and a script can
+check. The scenarios are S98 to S102 in `docs/evals.md`.
+
+**What no agent runs**
+- A plan has a `## Never` section, agreed with the environments: one line for each command no
+  agent runs in that repository, a pattern and the reason. The PM proposes a forced push, a
+  recursive delete of the home folder or the disk, and a line for whatever destroys data where
+  the user said something runs. No line is an answer. Before, such limits were sentences in the
+  Environments table, which an agent reads and no hook does.
+- The ops guard enforces the plan's list as it does a charter's, in every Claude Code session
+  in the repository, and refuses an agent's commit that takes a line out. A repository with
+  both files answers to both. `ops-guard.sh --list` prints both, and `/bstack:doctor` reports
+  the list in every project: its ops guard check moved out of the operation step.
+- A plan written before this release has no `## Never`, so nothing is refused there until the
+  user adds one.
+
+**A product that stands still is counted**
+- The reader reports the time of the newest commit on any branch as `moved:`, and a product's
+  line in `docs/watch.md` keeps it with `still <n>`: the checks in a row at which the product
+  could build and gained no commit. `skills/overseer/stalled.md` says what each count means. An
+  idle PM with an unclaimed story is told to carry on, as before. At 3 the PM is asked what
+  holds the story. At 6 a PM thread that is idle or failed is replaced by a new one from the
+  record, and one that is still running goes to the user, because a second PM beside it would
+  build the same stories twice. Before, a PM thread that was running was never stalled,
+  however long it produced nothing, and a failed one was told to carry on at every check.
+
+**Tool names are pinned**
+- `check.sh` holds the T3 tools the plugin may name, as it holds the model ids. A name with an
+  underscore in backticks that is neither one of them nor a record field fails the check, so a
+  misspelt tool is found there and not by the agent that reaches the line. Every name in the
+  plugin today is a tool T3 Code offers.
+
+**The wiki's index is written, not kept**
+- `scripts/wiki-index.sh` writes a home repo's `wiki/index.md` from its pages. A page opens
+  with its title and one line, `<Contract|Standard|Glossary|Lesson>: <what it holds>`, and
+  the script lists it under that heading. A page with no such line goes under `Other` and is
+  named. The overseer runs the script after it changes a page and never edits the index, and
+  `/bstack:setup-home` runs it where it wrote a template before. Before, the overseer added
+  its own line by hand and the index kept a link to a renamed page and lacked the pages
+  someone else wrote, until a lint that had to be asked for.
+- An index kept by hand is not written over. The script leaves it, says to put each of its
+  lines under the title of its page, and writes the index anew on `--replace`.
+
+**Small things**
+- `check.sh` passes shellcheck 0.12: eight `grep -q` calls that read from a pipe under
+  `pipefail` now read a here-string. The merge guard's waiver lookup and the hygiene check's
+  leftovers are among them, and behave as they did.
+
 ## 2.2.0 - 2026-12-08
 
 Four real sessions showed where the work stopped or went the long way round: an overseer over

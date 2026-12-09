@@ -182,8 +182,9 @@ Note the time you start.
 3. Act on what changed. `PLAN READY` is a sign-off (rules 3 and 4). A PM's question is
    answered or listed for the user (rules 5 and 6). `SPRINT <n> DONE` is a sprint to accept
    (rule 7). A board verdict goes to the PM, and a meeting that is due is convened (rule 8).
-   A product whose PM is idle with a story it can build, and no question that holds it, is
-   stalled: send `bstack overseer: nothing holds <story>: carry on.`
+   A product with a story building or to build and no commit since the last check (the
+   reader's `moved:`) may be stalled: read `<plugin>/skills/overseer/stalled.md` and do as it
+   says.
 4. Rewrite `docs/watch.md`:
    ```
    Checked <YYYY-MM-DD HH:MM>, took <n> min
@@ -194,7 +195,7 @@ Note the time you start.
    - <repo>: "<question>" answered <answer>, because <why>
    - <repo>: sprint <n> accepted. Try it: <where>
    ## Products
-   <repo> | gate <PASS|FAIL|none> | <n> merged, <n> building, <n> blocked | waiting: <what, or none> | board <n>/10 or none | meeting <open or failed, with its time, or none> | ops <OK, DEGRADED or DOWN with its time, stale, or none>
+   <repo> | gate <PASS|FAIL|none> | <n> merged, <n> building, <n> blocked | waiting: <what, or none> | board <n>/10 or none | meeting <open or failed, with its time, or none> | ops <OK, DEGRADED or DOWN with its time, stale, or none> | moved <time>, still <n>
    ```
    Write the first line at every check, changed or not: a file whose time is old says the
    checks have stopped. Commit when anything below it changed. A `Needs you` line goes when the
@@ -208,12 +209,13 @@ Note the time you start.
    (Tools).
 
 ## Wiki
-`wiki/` holds what is true across the products: contracts between them, shared standards, the
-glossary, and the retro lessons that apply to more than one. Sources stay untouched in
-`wiki/raw/`. Each page is `wiki/<topic>.md` and says what is true now; `wiki/index.md` lists
-every page with one line.
-- **Ingest** a source or something the user tells you: write or update the pages it bears on,
-  update the index, and log one line.
+`wiki/` holds what is true across more than one product. Sources stay untouched in
+`wiki/raw/`. Each page is `wiki/<topic>.md`, says what is true now and opens with its title and
+one line, `<Contract|Standard|Glossary|Lesson>: <what it holds>`. `wiki/index.md` is written
+from those lines, never by hand: after changing a page, run
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-index.sh"` and do as it says.
+- **Ingest** a source or something the user tells you: write or update the pages it bears on
+  and log one line.
 - **Query:** answer from the pages and name them. An answer worth keeping becomes a page.
-- **Lint**, when asked: pages that contradict each other, pages the index lacks, and claims a
-  product's files now contradict. Fix what the record settles; ask about the rest.
+- **Lint**, when asked: pages that contradict each other and claims a product's files now
+  contradict. Fix what the record settles; ask about the rest.

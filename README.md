@@ -53,9 +53,9 @@ Where a machine can check a rule, a script does:
   the passing gates, review, verifier and technical writer its plan's phase asks for, at the branch head, the integration gate
   is not red, and it merges one story at a time. Only you can switch it off, by starting Claude
   Code with `BSTACK_NO_ENFORCE=1`.
-- **Ops guard.** A second hook refuses any command that a repository's `docs/ops/charter.md`
-  lists under `## Never`, in every Claude Code session working there or reaching into it from
-  another folder. It also refuses an agent's commit that takes a line out of that list: only
+- **Ops guard.** A second hook refuses any command that a repository lists under `## Never`,
+  in its plan while it is built and in `docs/ops/charter.md` once it is operated, in every
+  Claude Code session working there or reaching into it from another folder. It also refuses an agent's commit that takes a line out of that list: only
   you commit that. A child on another provider, such as a Codex reviewer, runs no Claude Code
   hook and is not covered. The same switch turns it off.
 - **`ledger.sh`.** One row per reviewed story's outcome, merged or not: its lineage, rounds,
@@ -176,6 +176,12 @@ answer is a machine you name or `none`. The table goes into the plan and the pro
 `AGENTS.md`, and no agent runs, installs or deploys anything where it does not allow it. The
 agents read this rule; no hook enforces it.
 
+With it you agree what no agent ever runs there, the plan's `## Never`. The PM proposes a forced
+push, a recursive delete of your home folder or disk, and a line for whatever destroys data
+where you said something runs. Each line is a pattern, and the ops guard refuses a command that
+matches one. No line at all is an answer too, and a plan written before 2.3.0 has none until you
+add it.
+
 ## Notifications
 
 When work stops on you, a role sends one line to every channel in your notify file,
@@ -257,7 +263,7 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 | `/bstack:setup-home` | Setup: turns a folder that holds several product repositories into a home repo. |
 | `/bstack:setup-ops` | Setup: reads how a product is run, agrees its goals and the operator's limits with you, writes the charter and the runbook and schedules the rounds. |
 | `/bstack:resume` | Pick up from git, the approval record, the story Execution blocks and the log. |
-| `/bstack:doctor` | Check the T3 host, the toolchain, the project's gates, Codex, `log.sh`, the secret scan, the merge guard, project hygiene and whether a notify channel is set. Where a repository is set up for operation, check the ops guard, the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is running and each product is visible to it. |
+| `/bstack:doctor` | Check the T3 host, the toolchain, the project's gates, Codex, `log.sh`, the secret scan, the merge guard, project hygiene, what the ops guard refuses and whether a notify channel is set. Where a repository is set up for operation, check the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is running and each product is visible to it. |
 | `/bstack:retro` | Run the sprint boundary's cross-story review and retrospective. |
 | `/bstack:codex` | `review` a commit, worktree, branch or codebase with Codex, or `ask` it a question. |
 | `/bstack:skeleton` | Write or extend the SpecDD skeleton for a sprint. |
@@ -340,7 +346,10 @@ line and a look at why something is slow included, goes to that product's PM or 
   product's gate, stories and threads and reports where it stands, with every question quoted
   in full. If the reader fails twice, the check says so under what needs you. A check shows
   you only what is new at it, numbers the questions and nothing else, and keeps the newest 20
-  decisions. A product whose PM has stopped with a story it could build is told to carry on. It keeps
+  decisions. A product that could build and has no new commit is counted, check after check: an idle PM
+  with an unclaimed story is told to carry on, after three checks its PM is asked what holds
+  it, and after six a PM that has stopped is replaced by a new thread, while one that is still
+  running is put to you. It keeps
   `docs/watch.md`:
   what needs you, what was decided for you and one line per product. `/bstack:overseer seen`
   clears the decided list once you have read it. Its first line is the time of the last check.
@@ -353,7 +362,11 @@ line and a look at why something is slow included, goes to that product's PM or 
   project. Nothing else tells you that the checks have stopped.
 - **Wiki.** `wiki/` holds what is true across the products: contracts between them, shared
   standards, the glossary and lessons that apply to more than one. Tell the overseer something
-  to remember, ask it a question, or run `/bstack:overseer lint`.
+  to remember, ask it a question, or run `/bstack:overseer lint`. Each page opens with its
+  title and one line that says its kind and what it holds, and `scripts/wiki-index.sh` writes
+  `wiki/index.md` from those lines. A page you add, rename or delete yourself is in step at
+  the next run. An index kept by hand before 2.3.0 is left alone until its lines are in the
+  pages.
 
 ## Operation
 

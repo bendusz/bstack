@@ -33,6 +33,13 @@ plan, no spec and no sprints. Nothing is built before sign-off.
   installed) so the user can place them. `none` is an answer. The answers are the plan's
   `## Environments`, and no agent runs, installs or deploys anything on a machine that table
   does not name for it.
+- With them, agree what no agent ever runs here: the plan's `## Never`. Propose the template's
+  two lines, and one for each thing that destroys data where the table says something runs:
+  dropping a database, destroying infrastructure, pruning volumes, a job that reaches real
+  customers. Test each pattern against a command it must stop and one it must let through:
+  `grep -Eq -e '<pattern>' <<<'<command>'`. No line is an answer. From the plan's commit on,
+  the plugin's ops guard refuses a matching command in every Claude Code session in this
+  repository, and only the user commits a change that takes a line out.
 - When a decision has real options, give 2 or 3 with trade-offs and your recommendation, and why.
 - Cover purpose and value, must-haves against nice-to-haves, the constraints of tech, time and
   audience, and how you will know it worked.

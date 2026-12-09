@@ -12,6 +12,7 @@ ledger=$root/plugins/bstack/scripts/ledger.sh
 hygiene=$root/plugins/bstack/scripts/hygiene.sh
 opsguard=$root/plugins/bstack/scripts/ops-guard.sh
 notify=$root/plugins/bstack/scripts/notify.sh
+wikiindex=$root/plugins/bstack/scripts/wiki-index.sh
 fails=0; n=0
 work=$(mktemp -d "${TMPDIR:-/tmp}/bstack-test.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
@@ -23,7 +24,7 @@ expect() {
   out=$("$@" 2>&1); st=$?
   if [ "$st" -ne "$want" ]; then
     fails=$((fails + 1)); printf 'FAIL %s: exit %s, wanted %s\n%s\n' "$name" "$st" "$want" "$out"
-  elif [ -n "$sub" ] && ! printf '%s' "$out" | grep -qF -- "$sub"; then
+  elif [ -n "$sub" ] && ! grep -qF -- "$sub" <<< "$out"; then
     fails=$((fails + 1)); printf 'FAIL %s: output lacks "%s"\n%s\n' "$name" "$sub" "$out"
   else
     printf 'ok   %s\n' "$name"
@@ -55,7 +56,7 @@ expect "a key removed in a later commit still blocks" 1 "cfg.env:1 aws-access-ke
 expect "the block names the mode and the allowlist" 1 "merge blocked" bash "$scan" main..removed
 n=$((n + 1))
 sout=$(bash "$scan" main..removed 2>&1)   # captured first: under pipefail the scan's exit 1 would decide
-if printf '%s' "$sout" | grep -qF "$aws"; then
+if grep -qF "$aws" <<< "$sout"; then
   fails=$((fails + 1)); echo "FAIL the hit output contains the value"
 else echo "ok   the hit output omits the value"; fi
 
@@ -371,7 +372,7 @@ mkdir -p tmp node_modules/pkg && echo 'echo hi' > tmp/fix-state.sh && echo 'x' >
 expect "hygiene: an ignored PM script warns" 1 "tmp/fix-state.sh" bash "$hygiene"
 n=$((n + 1))
 hout=$(bash "$hygiene")
-if printf '%s' "$hout" | grep -q node_modules; then fails=$((fails + 1)); echo "FAIL hygiene: dependencies are not scripts"
+if grep -q node_modules <<< "$hout"; then fails=$((fails + 1)); echo "FAIL hygiene: dependencies are not scripts"
 else echo "ok   hygiene: dependencies are not scripts"; fi
 rm -rf tmp node_modules docs/stories/S1-1-x.md
 expect "hygiene: current files carry no legacy" 0 "ok   legacy: none" bash "$hygiene"
@@ -546,6 +547,95 @@ awk '{ print } /^## Never/ { print "- `kubectl delete`: the cluster is the user\
 git add docs/ops/charter.md
 expect "ops guard: a commit that only adds lines passes" 0 "" ohook "$og" "git commit -m \"ops: one more line\""
 git reset -q --hard HEAD
+
+# a repository that is built, not operated: the plan carries the list
+cd "$work" && git init -q -b main ogp && cd ogp || exit 2
+git config user.name test && git config user.email test@example.invalid
+mkdir docs && printf '# Plan\n\n## Environments\n| environment | where |\n' > docs/plan.md && commit "plan without Never"
+ogp=$PWD
+expect "ops guard: a plan with no Never section passes" 0 "" ohook "$ogp" "git push --force origin main"
+{
+  printf '\n## Never\n<!-- What no agent runs here. -->\n'
+  printf -- '- `git +push( +[^;&|]*)? +(--force|-f)( |$)`: a forced push rewrites what others have\n'
+  printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME)/?["'"'"']?( |$)`: deletes the home folder or the disk\n'
+  printf '\n## Scope\n- `git status`: listed after the section, so not refused\n'
+} >> docs/plan.md; commit "plan with Never"
+expect "ops guard: a plan's list refuses a forced push and names the plan" 2 "ogp/docs/plan.md. No agent runs this here" ohook "$ogp" "git push --force origin main"
+expect "ops guard: -f after the remote is a forced push" 2 "under ## Never" ohook "$ogp" "cd . && git push origin main -f"
+expect "ops guard: a push that forces nothing passes" 0 "" ohook "$ogp" "git push -u origin fix-f"
+expect "ops guard: --force-with-lease passes" 0 "" ohook "$ogp" "git push --force-with-lease origin fix"
+expect "ops guard: a recursive delete of the home folder is refused" 2 "under ## Never" ohook "$ogp" "rm -rf ~/"
+expect "ops guard: a quoted \$HOME is the home folder" 2 "under ## Never" ohook "$ogp" 'rm -fr "$HOME"'
+expect "ops guard: a stray space after / is refused" 2 "under ## Never" ohook "$ogp" "rm -rf / tmp/build"
+expect "ops guard: a delete below a folder passes" 0 "" ohook "$ogp" "rm -rf ./build /tmp/x ~/code/x"
+expect "ops guard: a list after the plan's section is not a refusal" 0 "" ohook "$ogp" "git status"
+expect "ops guard: --list prints the plan's patterns" 0 'git +push' bash "$opsguard" --list
+git switch -q -c pm/S1-1-a; mkdir src && echo x > src/a.txt && commit "story work"
+expect "ops guard: a story branch answers to the plan it carries" 2 "under ## Never" ohook "$ogp/src" "git push -f"
+git switch -q main
+mkdir -p docs/ops && printf '# Charter\n\n## Never\n- `terraform +destroy`: the user'"'"'s\n' > docs/ops/charter.md; commit "charter beside the plan"
+expect "ops guard: with both files, the charter's line is refused and named" 2 "$ogp/docs/ops/charter.md" ohook "$ogp" "terraform destroy"
+expect "ops guard: with both files, the plan's line is still refused" 2 "$ogp/docs/plan.md" ohook "$ogp" "git push -f"
+expect "ops guard: --list prints both files' patterns" 0 "" \
+  bash -c "[ \"\$(bash '$opsguard' --list | wc -l | tr -d ' ')\" = 3 ]"
+grep -v 'git +push' docs/plan.md > p.tmp && mv p.tmp docs/plan.md
+expect "ops guard: a commit of a plan that lost a line is refused" 2 "the docs/plan.md to be committed lacks" ohook "$ogp" "git commit -am \"plan: next phase\""
+git checkout -q -- docs/plan.md
+printf -- '- FR-009: one more requirement\n' >> docs/plan.md
+expect "ops guard: a commit that changes the plan elsewhere passes" 0 "" ohook "$ogp" "git commit -am \"plan: FR-009\""
+git checkout -q -- docs/plan.md
+expect "ops guard: the user's switch turns the plan's list off" 0 "" ohook "$ogp" "git push -f" BSTACK_NO_ENFORCE=1
+cd "$work" || exit 2
+
+# --- wiki-index.sh ---
+# index <name> <wanted line, whole> / noindex <name> <text>: what the written index holds.
+index() { expect "$1" 0 "" grep -qxF -- "$2" "$wh/wiki/index.md"; }
+noindex() { expect "$1" 1 "" grep -qF -- "$2" "$wh/wiki/index.md"; }
+expect "wiki index: outside a repository it asks for the home repo" 2 "name the home repo" bash "$wikiindex"
+git init -q -b main "$work/wikihome"; wh=$work/wikihome; cd "$wh" || exit 2
+expect "wiki index: a home with no wiki gets an index of no pages" 0 "0 pages, written" bash "$wikiindex"
+index "wiki index: the index says it is never edited" "<!-- Written by wiki-index.sh from the line under each page's title. Change the page and run it again: never edit this file. -->"
+mkdir -p wiki/raw && echo source > wiki/raw/note.md
+printf '# Money\nStandard: amounts are integer pence,\nconverted at the edge.\n\nMore.\n' > wiki/money.md
+printf -- '---\ntags: x\n---\n\n# Billing [contract]\n\ncontract:   storefront calls billing\r\n\n## Detail\n' > wiki/billing-contract.md
+printf 'Words the user wrote.\nA second line.\n' > wiki/eu-only.md
+printf '# Release days\n\n## When\nTuesdays\n' > wiki/release-days.md
+printf '# Words\nGlossary: what the three share\n' > 'wiki/the glossary.md'
+printf '# Retro\nLesson: gate before merge\n' > wiki/z.md
+expect "wiki index: pages with no kind are named" 0 "eu-only.md, release-days.md" bash "$wikiindex"
+index "wiki index: a wrapped line is one line, under its kind" "- [Money](money.md): amounts are integer pence, converted at the edge."
+index "wiki index: front matter, brackets, case and a carriage return are no obstacle" "- [Billing contract](billing-contract.md): storefront calls billing"
+index "wiki index: a page with no title takes its file's name, under Other" "- [eu-only](eu-only.md): Words the user wrote. A second line."
+index "wiki index: a page with no line under its title is still listed" "- [Release days](release-days.md)"
+index "wiki index: a file name with a space still links" "- [Words](<the glossary.md>): what the three share"
+noindex "wiki index: a source under raw/ is no page" "note"
+expect "wiki index: the headings come in one order" 0 "" bash -c \
+  "[ \"\$(grep '^## ' wiki/index.md | tr '\n' ',')\" = '## Contracts between products,## Standards,## Glossary,## Lessons,## Other,' ]"
+expect "wiki index: a second run writes nothing" 0 "6 pages, unchanged" bash "$wikiindex"
+mv wiki/z.md wiki/lessons.md
+rm wiki/release-days.md; echo 'a line by hand' >> wiki/index.md
+expect "wiki index: a renamed page, a deleted one and a hand edit are put right" 0 "5 pages, written" bash "$wikiindex"
+index "wiki index: the renamed page is listed under its new name" "- [Retro](lessons.md): gate before merge"
+noindex "wiki index: the old name is gone" "z.md"
+noindex "wiki index: the deleted page is gone" "release-days"
+noindex "wiki index: the hand edit is gone" "a line by hand"
+expect "wiki index: it stages nothing" 0 "" bash -c "[ -z \"\$(git diff --cached --name-only)\" ]"
+cd "$work" || exit 2
+expect "wiki index: a named folder is read from anywhere" 0 "5 pages, unchanged" bash "$wikiindex" "$wh"
+cd "$wh" || exit 2
+kept='# Wiki
+
+## Standards
+- [money](money.md): the line someone wrote by hand
+'
+printf '%s' "$kept" > wiki/index.md
+expect "wiki index: an index kept by hand is left alone" 1 "Put each line into its page first" bash "$wikiindex"
+expect "wiki index: and its lines are still there" 0 "" grep -qF "the line someone wrote by hand" wiki/index.md
+expect "wiki index: --replace writes over it" 0 "5 pages, written" bash "$wikiindex" --replace
+noindex "wiki index: then the hand-kept line is gone" "the line someone wrote by hand"
+printf '# Wiki\n\n## Contracts between products\n- [<page>](<file>.md): <one line>\n\n## Standards\n' > wiki/index.md
+expect "wiki index: an index that links no page here is written anew unasked" 0 "5 pages, written" bash "$wikiindex"
+expect "wiki index: a third argument is wrong use" 2 "usage" bash "$wikiindex" --replace "$wh" more
 cd "$work" || exit 2
 
 printf '%s checks, %s failed\n' "$n" "$fails"

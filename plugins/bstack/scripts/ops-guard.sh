@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# ops-guard.sh: Claude Code PreToolUse hook on Bash (hooks/hooks.json). In a repository set up
-# for operation it refuses a command the user has ruled out for agents: docs/ops/charter.md,
-# read from HEAD, lists them under `## Never`, one list line each (`-`, `*` or `+`), as an
-# extended regular expression in backticks followed by the reason. A pattern that holds a
-# backtick is written between double backticks. A command that matches one is refused. The
-# section ends at the next heading of its level or above, and a list line inside a comment or a
-# code fence counts like any other.
-# `ops-guard.sh --list [file]` prints the patterns it enforces, from that file or from HEAD, so
-# a setup or a doctor can see them. It names each pattern grep cannot compile on stderr and
-# exits 1, as it does for a file it cannot read: such a pattern refuses nothing.
+# ops-guard.sh: Claude Code PreToolUse hook on Bash (hooks/hooks.json). It refuses a command the
+# user has ruled out for agents in a repository. Two files list them under `## Never`, each read
+# from HEAD: docs/ops/charter.md where the product is operated, and docs/plan.md where it is
+# built. One list line each (`-`, `*` or `+`): an extended regular expression in backticks
+# followed by the reason. A pattern that holds a backtick is written between double backticks. A
+# command that matches one is refused. The section ends at the next heading of its level or
+# above, and a list line inside a comment or a code fence counts like any other.
+# `ops-guard.sh --list [file]` prints the patterns it enforces, from that file or from both at
+# HEAD, so a setup or a doctor can see them. It names each pattern grep cannot compile on stderr
+# and exits 1, as it does for a file it cannot read: such a pattern refuses nothing.
 #   - Every repository the call may act in answers: the one its cwd is in, the one the session
 #     was started in (CLAUDE_PROJECT_DIR), and the one holding any path the command names, so
 #     `cd product && …` and `product/bin/…` from a home repo meet the product's charter. A path
 #     need not exist yet, may be quoted or escaped around a space, and one `cd` after another
 #     is followed.
-#   - The charter is read from HEAD, so an uncommitted edit changes nothing, and a worktree
+#   - Both files are read from HEAD, so an uncommitted edit changes nothing, and a worktree
 #     answers to the branch it has checked out.
-#   - A `git commit` is refused while the charter in the index or the work tree lacks a pattern
+#   - A `git commit` is refused while either file in the index or the work tree lacks a pattern
 #     that HEAD has: only the user commits a change that takes a line out of `## Never`.
 #   - The whole command text is matched, so a message that quotes a refused command is refused
 #     too, and the refusal says so. grep reads the command from a here-string: in a pipe, a
@@ -28,7 +28,7 @@
 # Exit 0 allows, exit 2 blocks with the reason on stderr. Bash 3.2 compatible.
 # Only the user switches it off, by starting Claude Code with BSTACK_NO_ENFORCE=1.
 set -uo pipefail
-CHARTER=docs/ops/charter.md
+SOURCES='docs/ops/charter.md docs/plan.md'
 
 block() { printf 'bstack ops guard: %s\n' "$1" >&2; exit 2; }
 
@@ -61,7 +61,8 @@ patterns() { # stdin: a charter. stdout: the patterns of its ## Never section, o
       }
     }'
 }
-never() { git -C "$1" show "HEAD:$CHARTER" 2>/dev/null | patterns; }   # never <repository root>
+listed() { git -C "$1" show "HEAD:$2" 2>/dev/null | patterns; }   # listed <repository root> <file>
+never() { local f; for f in $SOURCES; do listed "$1" "$f"; done; }   # never <repository root>
 
 if [ "${1:-}" = --list ]; then
   if [ -n "${2:-}" ]; then
@@ -179,24 +180,26 @@ commit=0
 case $(sed -e 's/--committer//g' -e 's/\^{commit}//g' <<<"$cmd") in *git*commit*) commit=1 ;; esac
 while IFS= read -r r; do
   [ -n "$r" ] || continue
-  pats=$(never "$r"); [ -n "$pats" ] || continue
-  if [ "$commit" = 1 ]; then
-    staged=$(git -C "$r" show ":$CHARTER" 2>/dev/null | patterns)
-    tree=$(patterns < "$r/$CHARTER" 2>/dev/null)
-  fi
-  while IFS= read -r pat; do
-    [ -n "$pat" ] || continue
+  for f in $SOURCES; do
+    pats=$(listed "$r" "$f"); [ -n "$pats" ] || continue
     if [ "$commit" = 1 ]; then
-      if ! grep -Fxq -e "$pat" <<<"$staged" || ! grep -Fxq -e "$pat" <<<"$tree"; then
-        block "refused: the charter to be committed lacks \`$pat\`, which is under ## Never in $r/$CHARTER at HEAD. Only the user commits a change that takes a line out of ## Never."
+      staged=$(git -C "$r" show ":$f" 2>/dev/null | patterns)
+      tree=$(patterns < "$r/$f" 2>/dev/null)
+    fi
+    while IFS= read -r pat; do
+      [ -n "$pat" ] || continue
+      if [ "$commit" = 1 ]; then
+        if ! grep -Fxq -e "$pat" <<<"$staged" || ! grep -Fxq -e "$pat" <<<"$tree"; then
+          block "refused: the $f to be committed lacks \`$pat\`, which is under ## Never in $r/$f at HEAD. Only the user commits a change that takes a line out of ## Never."
+        fi
       fi
-    fi
-    if grep -Eq -e "$pat" <<<"$cmd" 2>/dev/null; then
-      block "refused: \`$pat\` is under ## Never in $r/$CHARTER. No agent runs this here; the user does. Do not rephrase or wrap it to get past this. A command that only mentions it, such as a log line or a commit message, is refused too: say it in other words."
-    fi
-  done <<EOF
+      if grep -Eq -e "$pat" <<<"$cmd" 2>/dev/null; then
+        block "refused: \`$pat\` is under ## Never in $r/$f. No agent runs this here; the user does. Do not rephrase or wrap it to get past this. A command that only mentions it, such as a log line or a commit message, is refused too: say it in other words."
+      fi
+    done <<EOF
 $pats
 EOF
+  done
 done <<EOF
 $roots
 EOF
