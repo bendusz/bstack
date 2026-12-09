@@ -44,8 +44,9 @@ Agents give these reasons for skipping the walk-through. None of them holds:
 - `Phase:` `prod` or `expansion`: load `release.md`. Otherwise ship the way the user asks
   (`host.md`); never push unasked.
 - Last, once it has shipped (after `release.md` when that applies), cut `docs/plan.md` down to
-  the platform's documentation, in its own commit: keep Overview, Phases, Scope, Requirements,
-  Design, Acceptance, Known limits and the Risks that still hold, each true of what shipped.
+  the platform's documentation, in its own commit: keep Overview, Phases, Never, Scope,
+  Requirements, Design, Acceptance, Known limits and the Risks that still hold, each true of
+  what shipped.
   Delete Delivery, Stories, Traceability, Commands and Environments (`AGENTS.md` holds both),
   Colleagues, Waivers, Clarifications and Sign-off; the completion report and git keep them.
 - Then the cold read, which tests whether an agent given only the plan could rebuild the product.

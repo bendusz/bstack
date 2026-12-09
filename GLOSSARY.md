@@ -113,6 +113,11 @@ The user's file that bounds an operator, `docs/ops/charter.md`: the goals with t
 what the operator does unasked, what waits for a yes, and what no agent ever runs.
 _Avoid_: policy, guardrails file, config
 
+**Never list**:
+The lines under `## Never` in a plan or a charter: what no agent runs in that repository, each a
+pattern the ops guard enforces. Only the user takes a line out.
+_Avoid_: denylist, blocklist, forbidden commands
+
 **Runbook**:
 The operator's file of how the product is run, `docs/ops/runbook.md`: where it runs, each job's
 recipe, the rollback and each known failure with its remedy.
@@ -147,6 +152,11 @@ _Avoid_: scout, summarizer, status agent
 Something only the user can answer, listed by the overseer under `Needs you` with a number it
 keeps until it is answered. What the overseer answers itself is a decision.
 _Avoid_: ask, open item, blocker
+
+**Still**:
+A product that could build and has no new commit since the overseer's last check. Its watch line
+counts the checks in a row. A product that waits on the user is not still.
+_Avoid_: stuck, hung, idle (a thread's state)
 
 **Colleague**:
 Another agent the user has told a PM to work with, in the PM's own thread. A decision of the

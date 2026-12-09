@@ -32,6 +32,15 @@
 | test | <where the gates and the product's services run, or none> | <local, or an ssh alias> | <install, run containers, run the gates> | <memory, what else lives there> |
 | prod | <where it deploys, or none yet> | <how> | <deploy, or hand a bundle to whoever applies it> | <what must stay up> |
 
+## Never
+<!-- What no agent runs in this repository, agreed with the Environments. One list line each: an
+     extended regular expression in backticks, then why. The plugin's ops guard refuses a command
+     that matches one, and only the user commits a change that takes a line out. The two below
+     are the proposal. Add what destroys data where the table says something runs. No line at
+     all is an answer too. -->
+- `git +push( +[^;&|]*)? +(--force|-f)( |$)`: a forced push rewrites what others have
+- `rm +(-[a-zA-Z-]+ +)+["']?(/|~|\$HOME)/?["']?( |$)`: deletes the home folder or the whole disk
+
 ## Scope
 <!-- the current phase's scope; be explicit about what you are not doing -->
 **In:**

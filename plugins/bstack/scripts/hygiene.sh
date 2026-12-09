@@ -65,11 +65,11 @@ wts=$(git worktree list --porcelain | sed -n 's/^worktree //p')
 for s in docs/stories/*.md; do
   [ -f "$s" ] || continue
   line=$(grep -m1 'pm-exec:' "$s") || continue
-  printf '%s' "$line" | grep -q '"status": *"merged"' || continue
+  grep -q '"status": *"merged"' <<< "$line" || continue
   br=$(printf '%s' "$line" | sed -nE 's/.*"branch": *"([^"]+)".*/\1/p')
   wt=$(printf '%s' "$line" | sed -nE 's/.*"worktree": *"([^"]+)".*/\1/p')
   [ -n "$br" ] && has "$br" && left="$left branch:$br"
-  [ -n "$wt" ] && printf '%s\n' "$wts" | grep -qxF "$wt" && left="$left worktree:$wt"
+  [ -n "$wt" ] && grep -qxF -- "$wt" <<< "$wts" && left="$left worktree:$wt"
 done
 if [ -n "$left" ]; then warn leftovers "merged stories still have${left}; clean up per host.md ## Worktrees"
 else ok "leftovers: none"; fi
@@ -81,7 +81,7 @@ outside() { # every untracked file, and every file in an ignored directory that 
   git ls-files -o --exclude-standard
   git ls-files -o -i --exclude-standard --directory | while IFS= read -r p; do
     case $p in
-      */) printf '%s\n' "$p" | grep -qE "$deps" || find "$p" -maxdepth 3 -type f 2>/dev/null ;;
+      */) grep -qE "$deps" <<< "$p" || find "$p" -maxdepth 3 -type f 2>/dev/null ;;
       *) printf '%s\n' "$p" ;;
     esac
   done

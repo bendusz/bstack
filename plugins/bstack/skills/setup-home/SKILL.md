@@ -38,7 +38,8 @@ pointer, and step 4 also registers a pointer that is not a T3 project. Skip step
      with the board's hours under `## Board`.
    - `CLAUDE.md` from `<plugin>/templates/CLAUDE.md.template`.
    - `.gitignore`: one line per nested repository, and `tmp/`.
-   - `wiki/index.md` from `<plugin>/templates/wiki-index.md.template`.
+   - `wiki/index.md`, by running `bash "<plugin>/scripts/wiki-index.sh"`, which writes it from
+     the wiki's pages. None are there yet.
    - For each chosen repository whose `docs/approval.json` says `approved`, a product in flight:
      `docs/requests/<repo>-adopted.md`, with a first line `Request for <repo>` and then
      `The request is the Scope and Requirements of its docs/plan.md at <plan_commit>.` Then tell

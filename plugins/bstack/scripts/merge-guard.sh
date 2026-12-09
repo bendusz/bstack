@@ -169,8 +169,10 @@ diff_covers() { # diff_covers <label> <sha> <remedy>: as covers, but a clean mer
 }
 
 waived() { # waived <role word>: the plan's ## Waivers has a row for that role and this story
-  git -C "$g" show HEAD:docs/plan.md 2>/dev/null | awk '$0 == "## Waivers" { f = 1; next } /^## / { f = 0 } f' \
-    | grep '^|' | grep -i "$1" | grep -qE "(^|[^0-9A-Za-z-])$id([^0-9]|$)|all stories"
+  local rows   # captured first: in a pipe, a writer cut short by grep -q would decide the status
+  rows=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null | awk '$0 == "## Waivers" { f = 1; next } /^## / { f = 0 } f' \
+    | grep '^|' | grep -i "$1")
+  grep -qE "(^|[^0-9A-Za-z-])$id([^0-9]|$)|all stories" <<< "$rows"
 }
 
 covers() { # covers <label> <sha>: a full commit id on the head, and nothing after it but PM records
@@ -247,7 +249,7 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   extra=$(git -C "$g" diff --no-renames --name-only "$head...HEAD" | grep -vE "$RECORD_RE" | head -3 | oneline)
   [ -z "$extra" ] || block "$cur changed $extra since $br last merged it; merge $cur into $br, gate again"
   if [ "$(git -C "$g" show HEAD:docs/gate.txt 2>/dev/null | awk 'NR==1{print $1}')" = FAIL ] \
-     && ! printf '%s' "$tags" | grep -q '"fixes-gate"'; then
+     && ! grep -q '"fixes-gate"' <<< "$tags"; then
     block "the integration gate is red (docs/gate.txt: FAIL); only a story tagged fixes-gate may merge"
   fi
 }

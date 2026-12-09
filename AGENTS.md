@@ -1,7 +1,7 @@
 # bstack
 
 A Claude Code plugin marketplace: `plugins/bstack` (the T3-first project manager skill) and
-`plugins/poteto` (Lauren Tan's pstack skills, MIT). The plugin is prose and templates, seven
+`plugins/poteto` (Lauren Tan's pstack skills, MIT). The plugin is prose and templates, eight
 scripts and two hooks.
 
 ## Commands
@@ -18,8 +18,9 @@ scripts and two hooks.
     repo over several product repositories; `skills/overseer/reader.md` holds the soul, the
     reading and the report of the reader, the child that reads the products for it, and
     `skills/overseer/board.md` how it convenes and closes a board meeting by dispatching the
-    chair, and `skills/overseer/operating.md` how it passes work to a product's operator. `operator` runs and uses a product that is built,
-    inside the charter under its `docs/ops/`.
+    chair, `skills/overseer/operating.md` how it passes work to a product's operator, and
+    `skills/overseer/stalled.md` what it does with a product that has not moved. `operator` runs
+    and uses a product that is built, inside the charter under its `docs/ops/`.
   - Setup skills prepare a folder and take on no role: `setup-project`, `setup-home` and
     `setup-ops`.
   - The other entry points are resume, doctor, retro, codex, skeleton and board. `board` keeps
@@ -37,7 +38,9 @@ scripts and two hooks.
 - `plugins/bstack/scripts/notify.sh`: sends one line to the channels in the user's own notify
   file, which sits outside every repository. The roles call it when work stops on the user.
 - `plugins/bstack/scripts/ops-guard.sh`, run by the same hook file: refuses a command that the
-  committed `docs/ops/charter.md` lists under `## Never`.
+  committed `docs/plan.md` or `docs/ops/charter.md` lists under `## Never`.
+- `plugins/bstack/scripts/wiki-index.sh`: writes a home repo's `wiki/index.md` from the line
+  under each page's title, so the overseer keeps the pages and never the index.
 - `plugins/bstack/scripts/ledger.sh` (a row per reviewed story) and `hygiene.sh`
   (`/bstack:doctor`'s machine checks).
 - `plugins/poteto/`: the ported pstack skills, with their LICENSE and attribution.
@@ -63,22 +66,26 @@ scripts and two hooks.
   chair pastes it to the end of the file. `skills/overseer/SKILL.md` has its soul, tools and
   rules sections, `skills/overseer/reader.md` its soul, reading and report sections, and
   `skills/overseer/board.md` its convene and close sections, and
-  `skills/overseer/operating.md` its one section.
+  `skills/overseer/operating.md` and `skills/overseer/stalled.md` one section each.
 - Entry points are skills under `skills/<name>/SKILL.md`, each with `name` equal to its
   directory, a `description`, and the child guard as the first line of its body. The plugin has
   no `commands` directory.
 - `${CLAUDE_PLUGIN_ROOT}` appears only in a `SKILL.md` body and `hooks/hooks.json`, where Claude
   Code substitutes it. References and templates write `<plugin>`, which every skill defines, and so does
-  `overseer/board.md`; `souls.md`, `reader.md` and `operating.md` name no plugin path.
+  `overseer/board.md`; `souls.md`, `reader.md`, `operating.md` and `stalled.md` name no plugin path.
 - Every model id in the plugin and the README is in `check.sh`'s pinned list: full ids such as
   `claude-opus-5-5`, never a moving alias.
-- The seven scripts in `plugins/bstack/scripts/` are the only code in the plugin, each executable
+- Every T3 tool the plugin or the README names is in `check.sh`'s pinned list too. A name with
+  an underscore in backticks is one of those tools or one of the record fields listed beside
+  them, so a misspelt tool fails the check instead of the agent that reaches it.
+- The eight scripts in `plugins/bstack/scripts/` are the only code in the plugin, each executable
   with LF line endings, and `hooks/hooks.json` runs `merge-guard.sh` and `ops-guard.sh`.
   Maintainer scripts live under `.github/scripts/`.
 - poteto keeps its MIT LICENSE and attribution, and `PORT.md` states its skill count.
 
 A reviewer still checks these by hand:
-- A model id added to the pinned list exists in `orchestrator_capabilities`.
+- A model id added to the pinned list exists in `orchestrator_capabilities`, and a tool added
+  to its list is one T3 Code offers.
 - Files say what is true now; git keeps what was. When a change makes text false, outdated or
   duplicated, rewrite or delete it in the same commit and fix what points to it. Never add a
   correction, a dated note or a replacement section beside old text. One home per fact; link to

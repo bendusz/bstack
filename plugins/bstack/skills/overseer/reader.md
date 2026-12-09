@@ -28,7 +28,9 @@ task names. For each:
    `merged`, `blocked`, and every other status as building. `docs/handoff.md`. The lines of
    `docs/log.md` since the last check. The newest file under `docs/retros/` and the newest
    `docs/board/*-status.md`, by name, with the board's score. The time
-   `docs/completion-report.md` was last committed. Where `docs/ops/charter.md` exists, its
+   `docs/completion-report.md` was last committed. The newest commit on any branch:
+   `git for-each-ref --sort=-committerdate --count=1 --format='%(committerdate:iso-strict) %(refname:short)' refs/heads`.
+   Where `docs/ops/charter.md` exists, its
    `Rounds:` line and `docs/ops/status.txt`.
 3. **Threads.** Its T3 project is the one in `t3_project_list` whose `workspaceRoot` is its
    absolute path. From `t3_thread_list` with that `projectId`, take the newest thread titled
@@ -50,6 +52,7 @@ Reader: <n> products, read <YYYY-MM-DD HH:MM>
   head: <branch>@<sha>, <clean | dirty> | integration <branch>
   gate: <the line of docs/gate.txt, or none>
   stories: <n> merged, <n> building, <n> blocked | last merge <story-id> <time>, or none
+  moved: <the time of the newest commit on any branch> <that branch>
   next: <what the handoff and the log say comes next, one line>
   since: <what the log says changed since the last check, at most three lines>
   PM <threadId>: <running | idle | failed "<the error>">, last run ended <time>

@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Check readiness before implementation, covering the T3 host, the toolchain, whether the project's gates pass, Codex availability, log.sh and the pre-push secret scan. In a repository set up for operation, check the ops guard, the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is still running and every product is visible to it.
+description: Check readiness before implementation, covering the T3 host, the toolchain, whether the project's gates pass, Codex availability, log.sh, the pre-push secret scan and what the ops guard refuses. In a repository set up for operation, check the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is still running and every product is visible to it.
 argument-hint: "[sub-path or component]"
 ---
 
@@ -75,12 +75,13 @@ Check, in order, each with its evidence:
    too long ahead of main, a tag missing from main, branches or worktrees of merged stories, PM
    scripts outside a tracked `ops/pm/`, struck-through or superseded text left in the plan, spec
    or `AGENTS.md`. Each names its fix.
-9. **Operation**, only where `docs/ops/charter.md` exists. Load `list_scheduled_tasks` for it.
-   - **Ops guard**, `OK`, `NONE`, `OFF` or `BROKEN`. From the main checkout,
-     `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ops-guard.sh" --list` prints the patterns it reads
-     from the committed charter's `## Never`. `OK` names how many. `NONE` when the section has
-     no list line: no command is refused. `BROKEN` when it fails, or prints fewer patterns than
-     the section has list lines: quote the output. `OFF` as in step 7.
+9. **Ops guard**, `OK`, `NONE`, `OFF` or `BROKEN`. From the main checkout,
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ops-guard.sh" --list` prints the patterns it reads from
+   `## Never` in the committed `docs/plan.md` and `docs/ops/charter.md`. `OK` names how many.
+   `NONE` when neither has a list line there: no command is refused, and a plan written before
+   that section existed has none until the user adds it. `BROKEN` when it fails, or prints
+   fewer patterns than the two sections have list lines: quote the output. `OFF` as in step 7.
+10. **Operation**, only where `docs/ops/charter.md` exists. Load `list_scheduled_tasks` for it.
    - **Rounds**, `OK`, `MISSING`, `PAUSED`, `OVERDUE` or `ON REQUEST`. The charter's `Rounds:`
      gives the interval; `on request` is `ON REQUEST`. Otherwise `list_scheduled_tasks` holds a
      task with prompt `/bstack:operator round` bound to a thread of this project: none is
@@ -90,14 +91,14 @@ Check, in order, each with its evidence:
    - **Runbook**, `OK` or `STALE`. `STALE` when `docs/approval.json` has a `shipped_sha` and
      the runbook's `Version:` differs from it, or a recipe is marked `unconfirmed`: name each.
 
-10. **Notify**, `OK` or `NONE`. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh" --check` counts
+11. **Notify**, `OK` or `NONE`. `bash "${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh" --check` counts
     the channels in the user's notify file and sends nothing. Exit 3 is `NONE`: a role reaches
     the user only through the host's push notification. The header of that script says how a
     channel is added.
 
 End with a one-line verdict: ready only when the host, toolchain, Codex, log, secret scan and
 merge guard checks are `OK` and every gate is `PASS` or `N/A`. Otherwise name the blockers and
-what each needs. Hygiene warnings, the operation lines and the notify line never block; list them after the
+what each needs. Hygiene warnings, the ops guard, the operation lines and the notify line never block; list them after the
 verdict, with what each needs: `/bstack:setup-ops` schedules rounds that are `MISSING`, a
 `PAUSED` task is the user's to resume in T3, and `/bstack:operator round` brings the runbook up
 to date.
@@ -123,7 +124,7 @@ each with its evidence:
 5. **Board hours.** Name the `Status meeting:` line under `## Board` and what it costs: nine
    runs a meeting, and how many meetings a day those hours allow each product that is building
    (three at the default).
-6. **Notify**, as step 10 above: `NONE` means a question that stops a product reaches the user
+6. **Notify**, as step 11 above: `NONE` means a question that stops a product reaches the user
    only through the host's push notification.
 7. **Plugin**, `OK` or `STALE`, as step 5 above reads it from `log.sh --check`. The scheduled
    check starts a fresh session each time and is never stale; a long-running overseer thread
