@@ -30,7 +30,7 @@ The claim commit, on the integration branch and before any dispatch, appends to 
 - `role_model` is the builder's model as dispatched, such as `builder claudeAgent/claude-opus-5-5
   high`. `thread`, `branch` and `worktree` come from the builder's
   dispatch and its BRANCH/WORKTREE line (`host.md` `## Dispatch`).
-- `gates` is absent until `loop.md` step 8 gates the up-to-date branch: `PASS <sha>` of that head.
+- `gates` is absent until `loop.md` step 8: `PASS <sha>` of the head a gate run last passed at.
   `review` is the head every reviewer passed (`loop.md` step 5), or `CARRIED` at the head where
   the plan's `At the cap: carry` let an open `major` through (step 6), and `writer` the head the
   technical writer passed (step 8). A field whose step the phase skips stays absent

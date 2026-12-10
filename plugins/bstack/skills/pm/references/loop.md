@@ -12,6 +12,12 @@ Every status change below is a mark. Log decisions made without asking the same 
 **Gates** are the plan's `## Commands` test, lint and build, `N/A` where none exists. `setup`
 is not a gate: it is what makes a fresh worktree able to run them.
 
+**A gate run** is the child that runs them, since you run nothing of the product's: the
+`roles.md` `gate run` row, `isolation: "shared"`, key `<id>-gates-<round>`, WORKTREE the tree to
+gate, GOAL `Gates only`, and one DONE WHEN line a gate, `- <gate>: passes | proof: <command> ->
+exit 0`. `STATUS: PASS` at that tree's head is green and anything else is red; its CHECKS carry
+the text of every failed run.
+
 **Phase.** The plan's `Phase:` decides which steps below run and where the fix cap is
 (`phases.md` `## What each phase runs`). Read that table at each sprint's first claim. A step the
 phase skips is passed over: dispatch nothing for it and record nothing.
@@ -54,14 +60,15 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    `git rev-parse --show-toplevel` and `git branch --show-current`, record both, then tell it to
    continue (`host.md` `## Messaging`).
 
-4. **Gate.** Run the gates yourself in the recorded worktree (`cd <worktree>`), never on a
-   child's word: its CHECKS are a claim, your run is the evidence. If a gate cannot start
-   because the worktree lacks dependencies, run the plan's `setup` there once, then the gates;
-   a gate that still cannot start is red. A check that fails, then passes on a rerun, is still a
-   Fix item, with the failed run's text; if it timed out while other builders ran, also cut to one
-   builder at a time (Rules, Caps). Then check scope:
+4. **Gate.** Dispatch a gate run on the recorded worktree, never on the builder's word: its
+   CHECKS are a claim, the gate run's are the evidence. A gate that cannot start because the
+   worktree lacks dependencies has `setup` run once by the gate run, as its GOAL says; one that
+   still cannot start is red. A check that fails, then passes on a rerun, is still a Fix item,
+   with the failed run's text; if it timed out while other builders ran, also cut to one
+   builder at a time (Rules, Caps). Then check scope, with git alone:
    - `git diff --name-only <integration>...<branch>` stays inside `pm-meta.touches`.
-   - After step 2, `git -C <worktree> diff <tests sha>..HEAD -- <test paths>` prints nothing.
+   - After step 2, `git -C <worktree> diff --name-only <tests sha>..HEAD -- <test paths>` prints
+     nothing.
    A red gate, a path outside `touches` or an edited acceptance test is a Fix item (step 6).
    Only a green, in-scope build goes to review.
 
@@ -83,10 +90,14 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
      of them, write each to the plan's `## Known limits`, record the review at its head and go
      on.
 
-6. **Fix.** You are the lead reviewer, not an aggregator. Check every finding against the code,
-   even when both reviewers report it. A "what if this is null" counts only if a call path can
-   produce it. "I would have done it differently" and flags on code the story did not touch are
+6. **Fix.** You are the lead reviewer, not an aggregator. Rule on every finding, even when both
+   reviewers report it, from the evidence on its line: you open no code and run no command to
+   check one. A "what if this is null" counts only if the line shows a call path that produces
+   it. "I would have done it differently" and flags on code the story did not touch are
    missing context. Be slower to dismiss security and correctness than style.
+   - When the line cannot settle a finding the merge hangs on, a child settles it: one reviewer
+     dispatch with a letter on the key, PRIOR that finding, GOAL `Show PRIOR 1 with a command and
+     its output, or mark it closed.` Its answer is the ruling, and it spends no round.
    - Triage into **Fix** and **Dismissed**, each dismissal with a one-line reason. Log the
      dismissals; the user can overrule them. An empty Fix list uses no round: verify (step 7).
    - **A new finding on code no fix round touched** is one the story's first review read and
@@ -127,17 +138,22 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    - Check the story against the Design, where the phase runs it. Dispatch the technical writer (`roles.md`),
      `isolation: "shared"`, on the recorded worktree, key `<id>-writer-<round>`. GOAL names the
      main checkout's `docs/plan.md`; DONE WHEN: every file in the diff read against its Design.
-     - `gap`: the build settled what the Design does not say, and you approve it. Write the
-       line into the Design, commit and log it. One that reaches scope or requirements is a
-       change after sign-off (`planning.md`).
+     - `gap`: the build settled what the Design does not say, and you approve it. Paste the
+       writer's line into the Design part it names, word for word, commit and log it. One that
+       reaches scope or requirements is a change after sign-off (`planning.md`).
      - `contradiction`: the Design stands, and the code goes back as a Fix item (step 6). When
-       the Design is the one that is wrong, it is a change after sign-off.
+       the Design is the one that is wrong, it is a change after sign-off, and the line that
+       replaces it is the writer's sentence for what the code does, word for word.
+     - Every Design line of this step is the writer's. Add none of your own, reword none and
+       check none against the code: a line of yours is the next read's contradiction.
      - `STATUS: PASS` at the branch head, with every gap written in: record
        `writer: PASS <sha>`. A plan `## Waivers` row for the technical writer records
        `writer: WAIVED`.
    - Bring the branch up to date: `git -C <worktree> merge <integration>`. That tree is what the
-     merge will produce: gate it and record `gates: PASS <head sha>`. If that merge brought in
-     anything beyond the PM records (`state.md` `## PM records`), verify again (step 7).
+     merge will produce. If the merge brought in only PM records (`state.md` `## PM records`),
+     the gates of step 4 stand: record `gates: PASS <the head before the merge>`. Anything
+     beyond them: dispatch a gate run on the new head, record `gates: PASS <head sha>` from its
+     reply, and verify again (step 7).
    - Scan every commit for secrets:
      `bash "<plugin>/scripts/scan-secrets.sh" <integration>..<branch>`. Never merge on a hit.
      A merge commit counts only what it adds itself, so the merge above does not re-report what
@@ -158,7 +174,8 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    - Mark `merged` in its own commit, `chore(<id>): merged`, with the ledger row staged:
      `bash "<plugin>/scripts/ledger.sh" <id> merged <review-driven rounds> <blocked+partial replies> <reruns> "<role>=<model>:<min>m …" <parity|n/a>`.
      Minutes come from each child's run in `t3_thread_read`.
-   - Run the full gates on the new integration head and write `docs/gate.txt`:
+   - Dispatch a gate run on the main checkout at the new integration head, key
+     `<id>-gates-merged`, and write `docs/gate.txt` from its reply:
      `PASS|FAIL <sha> <YYYY-MM-DD HH:MM> <failing tests, if any>`. Commit it. `FAIL` holds every
      merge but a `fixes-gate` story's.
    - In PR mode, `host.md` `## PR mode` replaces the local merge, with this body.
