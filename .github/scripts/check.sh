@@ -87,8 +87,8 @@ grep -q 'skills/overseer/stalled\.md' "$b/skills/overseer/SKILL.md" || { miss=1;
 #     when a release is cut; a child's dispatch (## Common + its soul + the header skeleton) stays under
 #     its limit below. Raise a number only on purpose, with a CHANGELOG line saying why.
 pmsk=$(wc -c < "$b/skills/pm/SKILL.md" | tr -d ' ')
-if [ "$pmsk" -le 6950 ]; then ok "pm/SKILL.md is $pmsk bytes (budget 6950)"
-else bad "pm/SKILL.md is $pmsk bytes, over its 6950 budget"; fi
+if [ "$pmsk" -le 7150 ]; then ok "pm/SKILL.md is $pmsk bytes (budget 7150)"
+else bad "pm/SKILL.md is $pmsk bytes, over its 7150 budget"; fi
 for r in acceptance release; do
   c=$(wc -c < "$refs/$r.md" 2>/dev/null | tr -d ' ')
   if [ -n "$c" ] && [ "$c" -le 4096 ]; then ok "$r.md is $c bytes (budget 4096)"

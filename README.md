@@ -2,8 +2,9 @@
 
 Claude acts as the project manager. It agrees a plan with you, waits for your sign-off, then
 delivers the work through T3 child agents: builders write the code, a reviewer from the other model
-family checks it, a verifier signs it off, a technical writer checks it against the plan's design,
-and the PM runs the gates and merges. It never writes implementation code itself.
+family checks it, a gate run runs the tests, a verifier signs it off, a technical writer checks
+it against the plan's design, and the PM merges. The PM never runs, opens or reads the product
+itself: it plans, dispatches, rules on what comes back, records and merges.
 
 **Requirements**
 - **T3 Code.** bstack dispatches every role through T3 and stops if T3 is not there.
@@ -42,7 +43,7 @@ it; only you may, with `git push --no-verify`.
 
 A few rules hold whatever a project's `AGENTS.md`, plan or deadline says. The PM merges no story
 while the integration gate is red (except the story that fixes it), merges nothing with an open
-finding its phase stops a merge on (a `block` always, a `major` from `mvp` on), runs the gates itself on the merged tree and records the commit, keeps
+finding its phase stops a merge on (a `block` always, a `major` from `mvp` on), has a child that did not build the story run the gates on the merged tree and records the commit, keeps
 the reviewer in the other model family, and shows you the open go/no-go items and what a date or
 scope change skips before it agrees to one. Anything else (the verifier, tests first, the full
 suite) can be waived only by a row in the plan's `## Waivers` table, which the retro shows you
@@ -126,7 +127,7 @@ From the request, the work goes through six steps:
    the low-level design (decisions, contracts, invariants, failure flows). When the project ends,
    the PM cuts the plan down to that design and it stays as the platform's documentation: a
    technical writer reads it without the code and lists what a rebuild would have to guess, and
-   the PM fills that in. A `docs/spec.md` holds the product intent when it needs its own file.
+   the PM has those answered from the code and pastes them in. A `docs/spec.md` holds the product intent when it needs its own file.
    Before you see a plan of more than one story, a researcher lists the maintained libraries
    and services that already provide each part the design builds itself.
 2. **Sign-off, in conversation.** Nothing is built until you say "approved", recorded in
@@ -221,6 +222,7 @@ comes to you.
 | design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.2-astra` high (`claude-opus-5-5` high) |
 | reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.2-sol` medium, the family that did not build (none) |
 | verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-5` high (Codex `gpt-6.2-sol` high) |
+| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-5` medium (Codex `gpt-6.2-sol` medium) |
 | technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-5` high (`claude-opus-5-5` medium) |
 | researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.2-sol` high (`claude-opus-5-5` high) |
 | spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-5` high (Codex `gpt-6.2-astra` high) |
@@ -242,7 +244,7 @@ made it that role. A child has only what its dispatch carries.
 | operator | [`## Operator soul`](plugins/bstack/skills/operator/SKILL.md#operator-soul) | `/bstack:operator` loads it |
 | builder | [`## builder`](plugins/bstack/skills/pm/references/roles.md#builder) | The PM puts it in the brief, after [`## Common`](plugins/bstack/skills/pm/references/roles.md#common) |
 | reviewer | [`## reviewer`](plugins/bstack/skills/pm/references/roles.md#reviewer). The design review, the retro's cross-story review and `/bstack:codex review` use it too | In the brief, after `## Common` |
-| verifier | [`## verifier`](plugins/bstack/skills/pm/references/roles.md#verifier) | In the brief, after `## Common` |
+| verifier | [`## verifier`](plugins/bstack/skills/pm/references/roles.md#verifier). A gate run uses it too | In the brief, after `## Common` |
 | technical writer | [`## technical-writer`](plugins/bstack/skills/pm/references/roles.md#technical-writer) | In the brief, after `## Common` |
 | researcher | [`## researcher`](plugins/bstack/skills/pm/references/roles.md#researcher) | In the brief, after `## Common` |
 | spec-architect | [`## spec-architect`](plugins/bstack/skills/pm/references/roles.md#spec-architect) | In the brief, after `## Common` |

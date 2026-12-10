@@ -13,6 +13,7 @@ a dispatch fails on it twice), use its fallback and log it. Record the model use
 | design review | `gpt-6.2-astra` high | `claude-opus-5-5` high | Reviewer soul, `focus: plan`, before a `Design review: yes` build. Rulings go into the story's Context. |
 | reviewer | `gpt-6.2-sol` medium | none: wait or escalate | The family that did not build. |
 | verifier | `claude-opus-5-5` high | `gpt-6.2-sol` high | Also the sprint journey gate and the release candidate. |
+| gate run | `claude-sonnet-5-5` medium | `gpt-6.2-sol` medium | Verifier soul, GOAL `Gates only` (`loop.md`). Never the child that built the tree. |
 | technical writer | `claude-sonnet-5-5` high | `claude-opus-5-5` medium | Before every merge (`loop.md` step 8), and the cold read (`acceptance.md` `## 4`). |
 | spec-architect | `claude-opus-5-5` high | `gpt-6.2-astra` high | |
 | researcher | `gpt-6.2-sol` high | `claude-opus-5-5` high | |
@@ -36,6 +37,8 @@ PRIOR: <numbered findings to check, fix and re-review rounds only>
   what to review and any `focus:`, never what to find.
 - GOAL variants: `Tests only: write the DONE WHEN tests, touch only test files, run them; red is
   correct.` `Diagnose: show the failure with a command before naming a cause, then fix.`
+  `Gates only: run each DONE WHEN command as written and judge nothing else. If one cannot start
+  for lack of dependencies, run the AGENTS.md Setup command once, then all of them.`
 - A reply counts only with STATUS, a COMMIT that is the branch head, and one CRITERIA line per DONE
   WHEN item. Otherwise send it back for the missing lines: `t3_thread_send` to a builder, a new
   dispatch with a letter on the key for any other role. It spends no round and moves no status.
@@ -104,7 +107,7 @@ OPEN: <risks, out-of-scope notes, what is not done>
   `gap` is a question a rebuild would have to guess: behaviour, a contract or the stack.
 - STATUS: PASS with no contradiction, else FAIL. Before OPEN, one line each:
   `DESIGN: gap | <Design part> | <line to add, or the question>`
-  `DESIGN: contradiction | <the line> | <file:line> | <what the code does>`
+  `DESIGN: contradiction | <the line> | <file:line> | <what the code does, a whole sentence>`
 
 ## researcher
 - Answer GOAL in `docs/research/<date>-<slug>.md`: start from the repo's pinned versions, cite

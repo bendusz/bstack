@@ -46,6 +46,11 @@ the product's services, `prod` for deployment. An agent runs nothing on a machin
 not name for it.
 _Avoid_: host, box, target
 
+**Gate run**:
+The child that runs the plan's test, lint and build commands and reports each result. It is
+never the child that built the tree, and never the PM.
+_Avoid_: CI, the PM's gate run, check run
+
 **Known limit**:
 A finding the phase or the fix cap let through, listed in the plan. Nothing is fixed for it
 until a later plan takes it up.

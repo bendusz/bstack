@@ -3,6 +3,56 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.4.0 - 2026-12-10
+
+The PM keeps its hands off the product. A PM thread of three days showed what the earlier
+wording led to: the PM ran every gate and proof itself over `ssh`, read the code behind each
+finding, issued credentials on a live host and held one merge through six technical writer
+reads on Design wording of its own. The scenarios are S103 to S108 in `docs/evals.md`.
+
+**What the PM's own hands do**
+- Rules 1 is now "Hands off the product". The PM plans, dispatches, rules, records and merges.
+  It writes the plan, the stories and the records and runs git and the plugin's scripts. It
+  never runs, opens or reads the product, its diffs or its hosts: a gate, a proof, a finding to
+  check and a look are each a child's. Before, the rule forbade only writing implementation
+  code, and the skill opened by telling the PM to check a child's work against the repository.
+- A quick read-only look, such as a question about a host, goes to the native Explore agent or
+  a researcher.
+
+**A child runs the gates**
+- Floor 3 was "You run the gates". It is now "A child that did not build it runs the gates":
+  the PM records `gates: PASS <sha>` from that child's reply, never from the builder's.
+- The child is a gate run: the verifier's soul with the GOAL `Gates only`, on
+  `claude-sonnet-5-5` at medium (`gpt-6.2-sol` medium as the fallback). It runs before each
+  review, and on the integration head after each merge for `docs/gate.txt`.
+- When bringing a story branch up to date pulls in only PM records, the gates stand as last
+  run and no new gate run is dispatched. The merge guard is unchanged and reads the same record.
+- This costs one or two short dispatches a story, and the PM now takes a child's report of the
+  gates where it used to see them run.
+
+**Findings are ruled on from their evidence**
+- At triage the PM opens no code and runs no command. It rules from the reviewer's line, and
+  when the line cannot settle a finding the merge hangs on, one reviewer dispatch settles it:
+  show it with a command and its output, or mark it closed. That dispatch spends no fix round.
+
+**The Design takes the technical writer's words**
+- A gap goes into the Design as the writer drafted it, word for word. Where the Design is the
+  line that is wrong, the line that replaces it is the writer's sentence for what the code does,
+  which the writer now gives as a whole sentence. The PM adds no line of its own and checks
+  none against the code.
+- After shipping, the native Explore agent answers the cold read's gaps from the code, not the PM.
+
+**Not added**
+- A sentence saying a dropped or waived step is never done by the PM in a child's place. In two
+  runs without it the PM did no such work, so Rules 1 carries the point alone.
+
+**Budget**
+- `pm/SKILL.md` may now be 7,150 bytes (was 6,950): Rules 1 grew from one line to four.
+
+**Upgrading**
+- A project in flight needs no change to its files. A PM thread started before the update
+  keeps the old rules until it is resumed in a new thread with `/bstack:resume`.
+
 ## 2.3.0 - 2026-12-08
 
 Three things another agent harness does that bstack did not, and one from a skill that lays

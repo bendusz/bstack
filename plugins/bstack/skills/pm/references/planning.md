@@ -72,13 +72,14 @@ plan, no spec and no sprints. Nothing is built before sign-off.
 - Acceptance criteria use EARS where behavioural (`WHEN <condition or event>, THE SYSTEM SHALL
   <observable behaviour>`), else a plain measurable statement. Sharper criteria test better.
 - Commands are the project's real `setup`, `test`, `lint`, `build` and `run`, discovered now, with
-  `N/A` where one does not exist. `test`, `lint` and `build` are the gates you run yourself.
+  `N/A` where one does not exist. `test`, `lint` and `build` are the gates, which a gate run
+  runs (`loop.md`).
   `setup` is what a fresh checkout needs before they can run (install dependencies, generate
   code): every builder works in a new worktree that holds only tracked files. If the gates need
   an untracked file such as `.env`, name it in Risks and agree with the user how a worktree gets
   it; never commit it or paste its contents into a brief. Each command is written to run where
   `## Environments` puts it, transport included (`ssh lab 'cd /srv/ci && make test'`), so the
-  same line works for you and for a child.
+  same line works for every child.
 - `Integration branch:` is the branch the scaffold commit lands on, `main` by default.
   `Active goal:` is one outcome; `PM model:` is what the user chose for you, as they named it.
   `Phase:` is the phase the user picked, and `prod` and `expansion` bring in `release.md`.
@@ -181,8 +182,8 @@ found wrong goes through this path, never drip-fed into a running story:
 Follow `scaffold.md` for whatever is absent, on the integration branch. Before its commit:
 - With `Skeleton: specdd`, add the SpecDD line held in the `AGENTS.md.template` comment,
   uncommented, to the project `AGENTS.md` Conventions.
-- Any script you write to run the project lives tracked in `ops/pm/`, never in `tmp/` or
-  untracked.
+- A script that runs the project is a child's to write and lives tracked in `ops/pm/`, never in
+  `tmp/` or untracked.
 
 ## 6. Decompose
 With `Skeleton: specdd`, run `skeleton.md` for the sprint first. Decompose one sprint at a time,

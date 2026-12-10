@@ -24,23 +24,24 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
   - Claude: `{"providerInstanceId":"claudeAgent","model":"<id>","options":{"effort":"<level>"}}`
   - Codex: `{"providerInstanceId":"codex","model":"<id>","options":{"reasoningEffort":"<level>"}}`
   - Always set Codex `reasoningEffort`: T3's per-model default can be `low`.
-- `role` is `implementation` for a builder, `test` for a tests-only builder and the verifier,
+- `role` is `implementation` for a builder, `test` for a tests-only builder, the verifier and a gate run,
   `review` for a reviewer, a technical writer or a board member, `research` for a researcher, `design` for the
   spec-architect, `general` for the board's chair.
 - `clientRequestId` is `<story-id>-<role>-<round>`, for example `S1-2-builder-0` or
   `S1-2-reviewer-1`. Reuse a key only to retry a dispatch whose response was lost: T3 returns
   the original child. It never restarts one; continue a cancelled child as `## Messaging` says.
 - Builders use `isolation: "worktree"`. T3 starts the worktree from your HEAD commit, so commit
-  the claim first. Reviewers, verifiers and technical writers use `isolation: "shared"`; their
+  the claim first. Reviewers, verifiers, gate runs and technical writers use `isolation: "shared"`; their
   brief names the recorded `pm-exec.worktree` path, and they run git and the gates there
   (`git -C <worktree>`).
 - The `delegate_task` and `task_status` results carry neither the worktree path nor the branch.
   Only the builder reports them, in its BRANCH/WORKTREE line. Record `childThreadId` as `thread`,
   and its `branch` and `worktree`, in the story's `pm-exec` (`state.md`).
 - A new worktree holds only what git tracks: no installed dependencies, no `.env`. The builder
-  runs the plan's `setup` first (its soul says so), and you run it before your first gate there if
-  the gates still cannot start (`loop.md` step 4).
-- The native Explore agent is for quick read-only lookups only, never for a role. Children may
+  runs the plan's `setup` first (its soul says so), and a gate run runs it once if the gates
+  still cannot start (`loop.md` step 4).
+- The native Explore agent is for a quick read-only look, which is never yours to take (Rules,
+  1), and never for a role. Children may
   start their own subagents inside their brief and report them; do not manage those.
 - Wait without polling: the default `async` mode wakes you when a child completes. No `task_status`
   loops, sleeps or watchers. Follow the `next` a result gives.
