@@ -18,9 +18,9 @@ gate, GOAL `Gates only`, and one DONE WHEN line a gate, `- <gate>: passes | proo
 exit 0`. `STATUS: PASS` at that tree's head is green and anything else is red; its CHECKS carry
 the text of every failed run.
 
-**Phase.** The plan's `Phase:` decides which steps below run and where the fix cap is
-(`phases.md` `## What each phase runs`). Read that table at each sprint's first claim. A step the
-phase skips is passed over: dispatch nothing for it and record nothing.
+**Phase.** The plan's `Phase:`, or its `Size: small`, decides which steps below run and where
+the fix cap is (`phases.md` `## What each phase runs`). Read that table at each sprint's first
+claim. A step its column skips is passed over: dispatch nothing for it and record nothing.
 
 **Dispatch** is `host.md` `## Dispatch` with the `roles.md` model and brief. Keys are
 `<id>-<role>-<round>`, `round` the current `pm-exec.rounds`. A second dispatch of a role in the
@@ -75,7 +75,7 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
 5. **Review**, unless the phase has none: then go to step 8. Mark `reviewing`. Dispatch the
    reviewer, `isolation: "shared"`, WORKTREE the
    recorded one, in the family opposite the build's `role_model`, with a neutral brief
-   (`roles.md` `## The brief`). From `mvp` on, add a second, `focus:` reviewer when the story's
+   (`roles.md` `## The brief`). From `mvp` on in a full plan, add a second, `focus:` reviewer when the story's
    `Review focus:` is not `none`, or the diff touches auth, untrusted input, a hot path or
    module structure. A review counts only when its COMMIT is
    the branch head; otherwise dispatch it again with a letter on the key.
@@ -87,8 +87,8 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
      at the head it covered, then verify. A later code commit needs a new review at the new head;
      only commits to PM records and a clean merge of `<integration>` (step 8) keep it.
    - `FAIL`: a `block` or `major` is open. Fix (step 6). When the phase stops a merge on none
-     of them, write each to the plan's `## Known limits`, record the review at its head and go
-     on.
+     of them, write each to the plan's `## Known limits`, record `review: PASS <head sha>`
+     and go on.
 
 6. **Fix.** You are the lead reviewer, not an aggregator. Rule on every finding, even when both
    reviewers report it, from the evidence on its line: you open no code and run no command to
@@ -99,12 +99,14 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
      dispatch with a letter on the key, PRIOR that finding, GOAL `Show PRIOR 1 with a command and
      its output, or mark it closed.` Its answer is the ruling, and it spends no round.
    - Triage into **Fix** and **Dismissed**, each dismissal with a one-line reason. Log the
-     dismissals; the user can overrule them. An empty Fix list uses no round: verify (step 7).
+     dismissals; the user can overrule them. An empty Fix list uses no round: record
+     `review: PASS <the head it covered>`, then verify (step 7). `PASS` there says the review
+     is settled at that head; the findings and your rulings are in the log.
    - **A new finding on code no fix round touched** is one the story's first review read and
      let through. After round 0 it is a Fix item only as a `block` the reviewer showed with a
      command and its output. Anything else is dismissed from the round and written to the
      plan's `## Known limits`, where the user sees it at the demo.
-   - **Cap: the phase's fix rounds,** 3 from `mvp` on. Below it, increment `rounds` and mark
+   - **Cap: the column's fix rounds** (`phases.md`), 3 from `mvp` on in a full plan. Below it, increment `rounds` and mark
      `fixing` first. At it, with a `block` open, go to step 10. With only a `major` open, the
      plan's `At the cap:` decides, and you ask nobody:
      - `ask`: step 10.
@@ -200,4 +202,4 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
     - When every remaining story in the sprint is blocked or depends on one, stop and wait.
 
 **Sprint end.** When every story in the sprint is `merged`, or `blocked` and escalated, load
-`retro.md`.
+`retro.md`. A `Size: small` plan ends as `phases.md` `## Size` says instead.

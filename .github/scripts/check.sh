@@ -13,7 +13,7 @@ bad() { fails=$((fails + 1)); printf 'FAIL %s\n' "$1"; }
 
 # The model ids bstack may name. CI cannot ask T3, so this list is the pin: when a default
 # changes, check the new id against orchestrator_capabilities and update it here.
-models="claude-opus-5-5 claude-sonnet-5-5 claude-fable-5-2 gpt-6.2-astra gpt-6.2-sol"
+models="claude-opus-5-5 claude-sonnet-5-5 claude-fable-5-2 gpt-6.3-astra gpt-6.2-sol gemini-4-neon"
 
 # 1. plugin.json version equals the top CHANGELOG heading.
 ver=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$b/.claude-plugin/plugin.json" | head -1)
@@ -118,20 +118,21 @@ done
 
 # 5. Model ids are pinned, never a moving alias.
 unknown=0
-for m in $(grep -rhoE '(claude-(opus|sonnet|haiku|fable)|gpt)-[0-9][0-9a-z.-]*[0-9a-z]' "$b" README.md | sort -u); do
+for m in $(grep -rhoE '(claude-(opus|sonnet|haiku|fable)|gpt|gemini)-[0-9][0-9a-z.-]*[0-9a-z]' "$b" README.md | sort -u); do
   case " $models " in *" $m "*) ;; *) unknown=1; bad "model id '$m' is not in check.sh's pinned list" ;; esac
 done
 [ "$unknown" -ne 0 ] || ok "every model id is pinned"
 
 # 5b. Tool names are pinned the same way. A name with an underscore in backticks, or after the
-#     mcp__t3-code__ prefix, is a T3 tool in the first list or a record field in the second.
+#     mcp__t3-code__ prefix, is a T3 tool in the first list, or a record field or a provider's
+#     option name in the second.
 #     Anything else is a misspelling or a tool nobody checked: a skill that names a tool the host
 #     lacks fails only when an agent reaches that line.
 tools="delegate_task delete_scheduled_task link_pull_request list_scheduled_tasks
   orchestrator_capabilities request_secret schedule_task t3_pending_request t3_project_create
   t3_project_list t3_thread_launch t3_thread_list t3_thread_read t3_thread_send t3_thread_update
   t3_thread_wait task_cancel task_status unwatch_pull_request watch_pull_request"
-fields="approved_at node_modules plan_commit rc_sha role_model shipped_at shipped_sha"
+fields="approved_at node_modules plan_commit rc_sha role_model shipped_at shipped_sha thought_level"
 tools=$(printf '%s' "$tools" | tr -s ' \n' ' '); unknown=0
 # shellcheck disable=SC2016  # the backticks are Markdown's, matched as written
 for t in $(grep -rhoE '`[a-z0-9]+(_[a-z0-9]+)+`' "$b" README.md | tr -d '`' | sort -u); do

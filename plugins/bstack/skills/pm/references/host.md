@@ -23,6 +23,7 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
 - `target` shapes, with the model and level from `roles.md` `## Models`, never left to inherit:
   - Claude: `{"providerInstanceId":"claudeAgent","model":"<id>","options":{"effort":"<level>"}}`
   - Codex: `{"providerInstanceId":"codex","model":"<id>","options":{"reasoningEffort":"<level>"}}`
+  - Antigravity: `{"providerInstanceId":"antigravity","model":"<id>","options":{"thought_level":"<level>"}}`
   - Always set Codex `reasoningEffort`: T3's per-model default can be `low`.
 - `role` is `implementation` for a builder, `test` for a tests-only builder, the verifier and a gate run,
   `review` for a reviewer, a technical writer or a board member, `research` for a researcher, `design` for the

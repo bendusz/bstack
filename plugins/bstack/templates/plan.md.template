@@ -10,6 +10,7 @@
 - Active goal: <exactly one outcome the current sprints serve>
 - PM model: <the model and effort the user chose for the PM, as named>
 - Phase: <poc | demo | mvp | prod | expansion>  <!-- references/phases.md says what runs in each; prod and expansion load references/release.md before go/no-go -->
+- Size: <full | small>  <!-- default full. small is one story with one review, ended by the user's walk: references/phases.md ## Size -->
 - At the cap: <ask | one more | carry>  <!-- an open major after the phase's fix rounds: ask the user, take one more round and then ask, or merge and list it under Known limits. A block always asks. Default ask. -->
 - Integration branch: <main>  <!-- the branch every story branch is cut from and merged back into -->
 - Skeleton: <specdd | none>  <!-- default none; specdd writes .sdd contracts per sprint before decomposition -->
@@ -38,8 +39,8 @@
      that matches one, and only the user commits a change that takes a line out. The two below
      are the proposal. Add what destroys data where the table says something runs. No line at
      all is an answer too. -->
-- `git +push( +[^;&|]*)? +(--force|-f)( |$)`: a forced push rewrites what others have
-- `rm +(-[a-zA-Z-]+ +)+["']?(/|~|\$HOME)/?["']?( |$)`: deletes the home folder or the whole disk
+- `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*)([ ;&|)]|$)`: a forced push rewrites what others have
+- `rm +(-[a-zA-Z-]+ +)+["']?(/|~|\$HOME)/?["']?([ ;&|)]|$)`: deletes the home folder or the whole disk
 
 ## Scope
 <!-- the current phase's scope; be explicit about what you are not doing -->
@@ -115,8 +116,10 @@
 - Accepted differences: listed by name in docs/acceptance-differences.md (a PM record: recording one never voids the release candidate)
 
 ## Waivers
-<!-- The only way to waive a requirement the references set (verifier, tests first, a second
-     reviewer, the full suite). Never a Floor. The retro shows every row to the user each sprint. -->
+<!-- The only way to waive a requirement the references set (verifier, technical writer, tests
+     first, a second reviewer, the full suite). Never a Floor. `what` names the step and the
+     story it is waived for, as in `verifier for S1-3`, or `all stories`: the merge guard reads
+     that cell. The retro shows every row to the user each sprint. -->
 | what | why | date | who | cost seen so far |
 |------|-----|------|-----|------------------|
 

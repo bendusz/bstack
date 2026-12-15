@@ -118,7 +118,7 @@ fi
 # allowed <file> <pattern name>: true when an allowlist line covers the hit.
 allowed() {
   local n g
-  while read -r n g; do
+  while read -r n g || [ -n "${n:-}" ]; do
     g=${g%$'\r'}
     case $n in ''|'#'*) continue ;; esac
     [ "$n" = "$2" ] && [ -n "$g" ] || continue

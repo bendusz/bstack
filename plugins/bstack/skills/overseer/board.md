@@ -8,8 +8,9 @@ its absolute path. Rule 8 of the overseer's skill says when a `status` meeting i
 ## Convene
 1. **Seats.** The five targets are the `## Seats` table of `<plugin>/skills/board/SKILL.md`:
    read that table and nothing else of the file. Every model and effort in it must be in
-   `orchestrator_capabilities`, called once. If one is not, hold no meeting and list it under
-   `Needs you`: the user names a replacement or agrees to meet without that seat.
+   `orchestrator_capabilities`, called once. A seat whose default is not there takes the
+   fallback the table gives it: log which seat did, `board <repo>: <seat> on <model>`. With no fallback, or that missing too, hold no meeting and list
+   the seat under `Needs you`: the user names a replacement or agrees to meet without it.
 2. **Baseline.** Take one stamp, `YYYYMMDD-HHMMSS`. The branch, the sha, clean or dirty and the
    integration branch are the product's `head:` line in the reader's report.
 3. **Hold,** for a `status` meeting. Send the PM

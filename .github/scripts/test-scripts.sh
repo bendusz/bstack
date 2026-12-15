@@ -83,6 +83,8 @@ echo "jwt test/*" > .scan-secrets-allow; commit "allow on the story branch"
 expect "a story branch cannot allow its own hit" 1 "jwt" bash "$scan" main..fixture
 git switch -q main; printf '# fixtures\njwt test/*\n' > .scan-secrets-allow; commit "allow jwt fixtures"
 expect "the base's allowlist line lets it pass" 0 "1 hit(s) allowed" bash "$scan" main..fixture
+printf '# fixtures\njwt test/*' > .scan-secrets-allow; commit "the same line with no newline after it"
+expect "an allowlist line with no newline after it still counts" 0 "1 hit(s) allowed" bash "$scan" main..fixture
 branch wrongname; mkdir -p test; echo "k=$aws" > test/aws.txt; commit wrongname
 expect "an allowlist line covers only its pattern" 1 "aws-access-key" bash "$scan" main..wrongname
 
@@ -252,6 +254,9 @@ exec_line "PASS $head3" "PASS $head3" "PASS $head3" "PASS pm/S1-1-a"
 expect "guard: a ref name is not a writer sha" 2 "the writer record" hook "$mg" "$M"
 exec_line "PASS $head3" "PASS $head3" "PASS $head3" "WAIVED"
 expect "guard: a waived writer without a Waivers row blocks" 2 "no technical writer row" hook "$mg" "$M"
+sed -i.bak 's/^|---|---|---|---|---|$/&\n| second reviewer for S1-1 | the technical writer reads it anyway | 2026-01-01 | user | none yet |/' docs/plan.md
+rm -f docs/plan.md.bak; commit "a waiver of something else"
+expect "guard: a role named in another row's reason waives nothing" 2 "no technical writer row" hook "$mg" "$M"
 sed -i.bak 's/^|---|---|---|---|---|$/&\n| technical writer for S1-1 | docs only | 2026-01-01 | user | none yet |/' docs/plan.md
 rm -f docs/plan.md.bak; commit "waive the writer"
 expect "guard: a waived writer with a Waivers row passes" 0 "" hook "$mg" "$M"
@@ -283,6 +288,12 @@ expect "guard: a HEAD move in any position blocks" 2 "moves HEAD" hook "$mg" "if
 expect "guard: a story name through git pull blocks" 2 "plain git merge" hook "$mg" "git pull . pm/S1-1-a"
 expect "guard: updating the story branch is not a story merge" 0 "" hook "$mg" "git merge main -m \"bring pm/S1-1-a up to date\""
 git switch -q main
+expect "guard: a story after a heredoc message it cannot split blocks" 2 "cannot read this merge" hookraw "$mg" 'git merge --no-ff -m \"$(cat <<EOF\nfeat: handle \"parse(x)\"\nEOF\n)\" pm/S1-1-a'
+expect "guard: a commit whose message names a story is not a merge" 0 "" hookraw "$mg" 'git commit -m \"$(cat <<EOF\nchore: note on \"pm/S1-1-a\" (merged)\nEOF\n)\"'
+expect "guard: a story named through a remote blocks" 2 "as the local pm/<story> branch" hook "$mg" "git merge --no-ff origin/pm/S1-1-a"
+expect "guard: a remote story beside a local one blocks" 2 "as the local pm/<story> branch" hook "$mg" "git merge origin/pm/S1-2-b pm/S1-1-a"
+expect "guard: a branch with pull in its name is not git pull" 2 "no local branch pm/S1-1-pull-jobs" hook "$mg" "git merge --no-ff pm/S1-1-pull-jobs"
+expect "guard: the story is found from a subdirectory" 2 "not on pm/S1-1-a" hook "$mg/src" "$M"
 git init -q ../plain && git -C ../plain commit -q --allow-empty -m x
 expect "guard: a repository without bstack passes" 0 "" hook "$work/plain" "git merge pm/S9-9-x"
 expect "guard: sh -c outside a bstack project passes" 0 "" hook "$work/plain" "sh -c 'git merge pm/S9-9-x'"
@@ -301,12 +312,12 @@ cd "$work" && git init -q -b main mgp && cd mgp || exit 2
 git config user.name test && git config user.email test@example.invalid
 mkdir -p docs/stories src && echo '{"status":"approved"}' > docs/approval.json
 printf '# S1-1: a\n<!-- pm-meta: {"touches":["src/"]} -->\n\n## Execution\n<!-- pm-exec: {"status":"claimed","rounds":0} -->\n' > docs/stories/S1-1-a.md
-plan() { # plan <phase> <at the cap>: rewrite the plan's Delivery lines, commit on main
-  printf '# Plan\n\n## Delivery\n- Phase: %s\n- At the cap: %s\n\n## Waivers\n| what | why | date | who | cost seen so far |\n|---|---|---|---|---|\n' "$1" "$2" > docs/plan.md
-  commit "plan: $1, $2"
+plan() { # plan <phase> <at the cap> [size]: rewrite the plan's Delivery lines, commit on main
+  printf '# Plan\n\n## Delivery\n- Phase: %s\n- Size: %s\n- At the cap: %s\n\n## Waivers\n| what | why | date | who | cost seen so far |\n|---|---|---|---|---|\n' "$1" "${3:-full}" "$2" > docs/plan.md
+  commit "plan: $1, $2, ${3:-full}"
 }
-pexec() { # pexec <fields after rounds, each led by a comma>: rewrite S1-1's pm-exec, commit on main
-  sed -i.bak "s|<!-- pm-exec:.*|<!-- pm-exec: {\"status\":\"built\",\"rounds\":0$1} -->|" docs/stories/S1-1-a.md
+pexec() { # pexec <fields after rounds, each led by a comma> [rounds]: rewrite S1-1's pm-exec, commit on main
+  sed -i.bak "s|<!-- pm-exec:.*|<!-- pm-exec: {\"status\":\"built\",\"rounds\":${2:-0}$1} -->|" docs/stories/S1-1-a.md
   rm -f docs/stories/S1-1-a.md.bak; commit "state"
 }
 echo base > src/a.txt && plan poc ask
@@ -324,14 +335,36 @@ expect "guard: an mvp needs the verifier" 2 "no 'verifier: PASS" hook "$mgp" "$M
 pexec ",\"gates\":\"PASS $ph\",\"review\":\"CARRIED $ph\",\"verifier\":\"PASS $ph\",\"writer\":\"PASS $ph\""
 expect "guard: a carried review is refused where the plan asks at the cap" 2 "does not say 'At the cap: carry'" hook "$mgp" "$M"
 plan mvp carry
+expect "guard: a carried review before the cap is refused" 2 "carry only at the cap" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"CARRIED $ph\",\"verifier\":\"PASS $ph\",\"writer\":\"PASS $ph\"" 3
 expect "guard: a carried review passes where the plan carries at the cap" 0 "" hook "$mgp" "$M"
 plan mvp "one more"
 expect "guard: one more round at the cap carries nothing" 2 "has 'one more'" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\""
+plan expansion ask small
+expect "guard: a small plan still needs a review" 2 "no 'review: PASS" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""
+expect "guard: a small plan merges on gates and review, whatever its phase" 0 "" hook "$mgp" "$M"
+mkdir -p "$work/bin-nodiff"   # a git that cannot compare the branches: the guard must refuse, not pass
+printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = diff ] && exit 128; done\nexec "%s" "$@"\n' "$(command -v git)" > "$work/bin-nodiff/git"
+chmod +x "$work/bin-nodiff/git"
+expect "guard: a comparison git cannot make blocks the merge" 2 "cannot compare main with pm/S1-1-a" hook "$mgp" "$M" PATH="$work/bin-nodiff:$PATH"
+printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = rev-list ] && exit 128; done\nexec "%s" "$@"\n' "$(command -v git)" > "$work/bin-nodiff/git"
+expect "guard: a history git cannot read blocks the merge" 2 "cannot read the history" hook "$mgp" "$M" PATH="$work/bin-nodiff:$PATH"
+plan expansion ask
+expect "guard: the same story at full size needs the verifier" 2 "no 'verifier: PASS" hook "$mgp" "$M"
+plan poc ask small
+pexec ",\"gates\":\"PASS $ph\""
+expect "guard: a small poc still merges on its gates alone" 0 "" hook "$mgp" "$M"
+printf '# Plan\n\n## Overview\n- Size: small-scale data, two tables\n\n## Delivery\n- Phase: prod\n- Size: full\n- At the cap: ask\n' > docs/plan.md
+commit "plan: prod, full, with the word small in the overview"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""
+expect "guard: the word small in another line does not make the plan small" 2 "no 'verifier: PASS" hook "$mgp" "$M"
 cd "$mg" || exit 2
 
 # --- ledger.sh (in the merge-guard repository, where S1-1 has a pm-exec) ---
 cd "$mg" || exit 2
-W="builder=claude-opus-5-5:14m reviewer=gpt-6.2-astra:6m"
+W="builder=claude-opus-5-5:14m reviewer=gpt-6.3-astra:6m"
 printf '# S1-3: a again\nReplaces: S1-1\n<!-- pm-exec: {"status":"merged","rounds":2} -->\n' > docs/stories/S1-3-a.md
 printf '# S1-4: a, third try\nReplaces: S1-3\n<!-- pm-exec: {"status":"merged","rounds":1} -->\n' > docs/stories/S1-4-a.md
 expect "ledger: appends a row" 0 "" bash "$ledger" S1-1 merged 0 0 1 "$W" "12->30"
@@ -435,6 +468,11 @@ expect "notify: the JSON body escapes quotes and backslashes" 0 '{"content":"Q4 
 expect "notify: the URL keeps its spaces and follows --" 0 'https://hooks.invalid/a b' cat "$sent"
 expect "notify: the text channel posts the message itself" 0 'text/plain' cat "$sent"
 expect "notify: the run channel gets the message as one argument" 0 'Q4 "release" needs you \ storefront' cat "$work/ran"
+printf 'json  content   https://hooks.invalid/a\r\ntext   https://push.invalid/topic\r\n' > "$nf"
+expect "notify: a CRLF file with wide gaps still sends" 0 "sent to 2 of 2" ntf "work stopped"
+expect "notify: the URL of such a line carries no gap or return" 0 'https://push.invalid/topic' cat "$sent"
+printf 'run cat >/dev/null; true\nrun true\n' > "$nf"
+expect "notify: a run channel that reads its input leaves the next channel" 0 "sent to 2 of 2" ntf "work stopped"
 printf 'json content https://fail.invalid/x\nmail someone\njson 9bad https://hooks.invalid/a\n' > "$nf"
 expect "notify: every channel failing is exit 1" 1 "line 1 (json) failed" ntf "work stopped"
 expect "notify: an unknown kind is named by its line" 1 "line 2: not a json, text or run channel" ntf "work stopped"
@@ -556,12 +594,16 @@ ogp=$PWD
 expect "ops guard: a plan with no Never section passes" 0 "" ohook "$ogp" "git push --force origin main"
 {
   printf '\n## Never\n<!-- What no agent runs here. -->\n'
-  printf -- '- `git +push( +[^;&|]*)? +(--force|-f)( |$)`: a forced push rewrites what others have\n'
-  printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME)/?["'"'"']?( |$)`: deletes the home folder or the disk\n'
+  printf -- '- `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*)([ ;&|)]|$)`: a forced push rewrites what others have\n'
+  printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME)/?["'"'"']?([ ;&|)]|$)`: deletes the home folder or the disk\n'
   printf '\n## Scope\n- `git status`: listed after the section, so not refused\n'
 } >> docs/plan.md; commit "plan with Never"
 expect "ops guard: a plan's list refuses a forced push and names the plan" 2 "ogp/docs/plan.md. No agent runs this here" ohook "$ogp" "git push --force origin main"
 expect "ops guard: -f after the remote is a forced push" 2 "under ## Never" ohook "$ogp" "cd . && git push origin main -f"
+expect "ops guard: a forced push followed by another command is refused" 2 "under ## Never" ohook "$ogp" "git push -f; echo done"
+expect "ops guard: a forced push through git -C is refused" 2 "under ## Never" ohook "$ogp" "git -C . push --force origin main"
+expect "ops guard: -f joined to another short flag is a forced push" 2 "under ## Never" ohook "$ogp" "git push -fu origin main"
+expect "ops guard: a delete of the home folder followed by another command is refused" 2 "under ## Never" ohook "$ogp" "rm -rf ~/; echo done"
 expect "ops guard: a push that forces nothing passes" 0 "" ohook "$ogp" "git push -u origin fix-f"
 expect "ops guard: --force-with-lease passes" 0 "" ohook "$ogp" "git push --force-with-lease origin fix"
 expect "ops guard: a recursive delete of the home folder is refused" 2 "under ## Never" ohook "$ogp" "rm -rf ~/"
@@ -569,7 +611,7 @@ expect "ops guard: a quoted \$HOME is the home folder" 2 "under ## Never" ohook 
 expect "ops guard: a stray space after / is refused" 2 "under ## Never" ohook "$ogp" "rm -rf / tmp/build"
 expect "ops guard: a delete below a folder passes" 0 "" ohook "$ogp" "rm -rf ./build /tmp/x ~/code/x"
 expect "ops guard: a list after the plan's section is not a refusal" 0 "" ohook "$ogp" "git status"
-expect "ops guard: --list prints the plan's patterns" 0 'git +push' bash "$opsguard" --list
+expect "ops guard: --list prints the plan's patterns" 0 'push( +' bash "$opsguard" --list
 git switch -q -c pm/S1-1-a; mkdir src && echo x > src/a.txt && commit "story work"
 expect "ops guard: a story branch answers to the plan it carries" 2 "under ## Never" ohook "$ogp/src" "git push -f"
 git switch -q main
@@ -578,7 +620,7 @@ expect "ops guard: with both files, the charter's line is refused and named" 2 "
 expect "ops guard: with both files, the plan's line is still refused" 2 "$ogp/docs/plan.md" ohook "$ogp" "git push -f"
 expect "ops guard: --list prints both files' patterns" 0 "" \
   bash -c "[ \"\$(bash '$opsguard' --list | wc -l | tr -d ' ')\" = 3 ]"
-grep -v 'git +push' docs/plan.md > p.tmp && mv p.tmp docs/plan.md
+grep -v 'a forced push rewrites' docs/plan.md > p.tmp && mv p.tmp docs/plan.md
 expect "ops guard: a commit of a plan that lost a line is refused" 2 "the docs/plan.md to be committed lacks" ohook "$ogp" "git commit -am \"plan: next phase\""
 git checkout -q -- docs/plan.md
 printf -- '- FR-009: one more requirement\n' >> docs/plan.md

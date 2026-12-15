@@ -15,8 +15,8 @@ itself: it plans, dispatches, rules on what comes back, records and merges.
 
 bstack leans on how T3 behaves
 (where it puts a worktree, what a child's result carries, how a reused request key answers).
-Dispatch, messaging and the model ids were last checked against T3 Code 0.1.9 nightly on
-2026-11-10; the worktree behaviour on 2026-11-07; a child dispatching its own children, which the
+Dispatch and messaging were last checked against T3 Code 0.1.9 nightly on 2026-11-10, and the
+model ids against `orchestrator_capabilities` on 2026-12-15; the worktree behaviour on 2026-11-07; a child dispatching its own children, which the
 board's chair relies on, on 2026-11-11; a thread launched into a nested project reading the
 parent folder's `CLAUDE.md` but not the `AGENTS.md` it imports, which the home repo relies on, on
 2026-11-17.
@@ -123,14 +123,15 @@ missing tool or a failing gate shows up once the work has started.
 
 From the request, the work goes through six steps:
 
-1. **Plan.** The PM talks it through with you and writes `docs/plan.md`: scope, requirements and
+1. **Plan.** The PM asks what it needs to know in one message, each question with its default,
+   and writes `docs/plan.md`: scope, requirements and
    the low-level design (decisions, contracts, invariants, failure flows). When the project ends,
    the PM cuts the plan down to that design and it stays as the platform's documentation: a
    technical writer reads it without the code and lists what a rebuild would have to guess, and
    the PM has those answered from the code and pastes them in. A `docs/spec.md` holds the product intent when it needs its own file.
    Before you see a plan of more than one story, a researcher lists the maintained libraries
    and services that already provide each part the design builds itself.
-2. **Sign-off, in conversation.** Nothing is built until you say "approved", recorded in
+2. **Sign-off, in conversation.** Nothing is built until you type "approved", recorded in
    `docs/approval.json`. Under a [home repo](#home-repo), its overseer may give that sign-off.
 3. **Stories.** Each sprint becomes self-contained files under `docs/stories/`, tracing to the plan's IDs.
 4. **Per-story loop on T3.** Claim, a design review when storage or data changes, tests first,
@@ -139,7 +140,7 @@ From the request, the work goes through six steps:
    stories build at once.
 5. **Ship.** A `--no-ff` merge whose body is the story's record, or a PR when you ask. Each sprint
    ends with the journey gate, a retro that proposes `AGENTS.md` learnings as a diff, and a demo.
-   A one-story fix skips the spec, sprints and retro.
+   A [small plan](#a-small-plan) skips the spec, the sprints and the retro.
 6. **Accept and release.** You walk the release candidate and record your acceptance; a
    production release adds a binding go/no-go. Once it has shipped, the approval record says
    `shipped`, and nothing more is built until a new plan is signed off. To have it run and
@@ -159,6 +160,17 @@ A plan builds one phase at a time, and the phase sets how much process a story g
 The PM proposes the lowest phase that delivers what you asked for, and you pick. The plan lists
 the later phases as outline rows. What the current phase does not need goes into one of those
 rows and is not built now. Moving to the next phase takes a new sign-off.
+
+### A small plan
+
+Most of that process pays for itself only on work too large for one agent to hold. When one
+builder can make the whole change in one sitting, with nothing deployed where users depend on
+it and no stored data to migrate, the PM recommends `Size: small` and you pick. A small plan is
+your request, your answers and one story. It gets a gate run, one reviewer from the other model
+family and one fix round, and it ends when you have tried the result. It has no verifier,
+technical writer, retro, release candidate or go/no-go, whatever its phase. A finding that
+breaks none of your requirements, nothing that worked before and no security rule is listed
+for you and not fixed.
 
 After a fix round the reviewer reads what the round changed, not the whole story again. A new
 finding in code that an earlier review passed is fixed only when it is a `block` the reviewer
@@ -219,17 +231,18 @@ comes to you.
 | Role | Does | Default (fallback) |
 |---|---|---|
 | builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-5` high (none) |
-| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.2-astra` high (`claude-opus-5-5` high) |
+| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-5` high) |
 | reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.2-sol` medium, the family that did not build (none) |
 | verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-5` high (Codex `gpt-6.2-sol` high) |
 | gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-5` medium (Codex `gpt-6.2-sol` medium) |
 | technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-5` high (`claude-opus-5-5` medium) |
 | researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.2-sol` high (`claude-opus-5-5` high) |
-| spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-5` high (Codex `gpt-6.2-astra` high) |
+| spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-5` high (Codex `gpt-6.3-astra` high) |
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
 overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-5` high), and its reader on
-`claude-sonnet-5-5` high. No default runs above high effort.
+`claude-sonnet-5-5` high. An operator's thread is started on `claude-opus-5-5` high, by setup
+and by the overseer alike. No default runs above high effort.
 
 ### Where each soul is
 
@@ -274,9 +287,9 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 ## The board
 
 `/bstack:board` seats four stakeholders, each a T3 child on its own model: a **sponsor**
-(`claude-opus-5-5`, high), an **engineering** lead (Codex `gpt-6.2-astra`, high), a **customer**
-(`claude-fable-5-2`, medium) and an **operations** lead (Codex `gpt-6.2-sol`, high), who runs
-what ships. With no arguments they score how well placed the project is to reach
+(`claude-opus-5-5`, high), an **engineering** lead (Codex `gpt-6.3-astra`, high), a **customer**
+(`claude-fable-5-2`, medium) and an **operations** lead (Antigravity `gemini-4-neon`, high, or
+Codex `gpt-6.2-sol`, high, where Neon is not installed), who runs what ships. With no arguments they score how well placed the project is to reach
 its next milestone, from 0 to 10, and recommend what to do; `/bstack:board ask <question>` puts a
 question to them instead.
 
@@ -388,6 +401,8 @@ no code.
   is due, and writes one line to `docs/ops/status.txt`: `OK`, `DEGRADED` or `DOWN`. A miss it
   can put right by operating, it does. A defect it reports as `FIX NEEDED`; the fix is a new
   plan for the PM, and starting it is yours. A critical goal it cannot restore is an `INCIDENT`.
+  It tells you of a failure once: while nothing about it changes, later rounds report one
+  `STILL DOWN` line and send nothing.
 - **Under a home repo** the overseer passes on a request to run or use a product, shows each
   product's operating status beside its delivery status, and puts every incident, fix and
   ask-first question in front of you.

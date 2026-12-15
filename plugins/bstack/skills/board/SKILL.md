@@ -36,25 +36,30 @@ Arguments: $ARGUMENTS
   independent panel, not a discussion.
 
 ## Seats
-| Seat | Default target |
-|---|---|
-| sponsor | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` |
-| engineering | `{"providerInstanceId":"codex","model":"gpt-6.2-astra","options":{"reasoningEffort":"high"}}` |
-| customer | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"medium"}}` |
-| operations | `{"providerInstanceId":"codex","model":"gpt-6.2-sol","options":{"reasoningEffort":"high"}}` |
-| chair | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"medium"}}` |
+| Seat | Default target | Fallback target |
+|---|---|---|
+| sponsor | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` | none |
+| engineering | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}` | none |
+| customer | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"medium"}}` | none |
+| operations | `{"providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"}}` | `{"providerInstanceId":"codex","model":"gpt-6.2-sol","options":{"reasoningEffort":"high"}}` |
+| chair | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"medium"}}` | none |
 
 This table gives each seat its model. What a seat looks from, its stake, is in `souls.md`
 `## Stakes`, which the chair hands out. A seat is a place to look from, not a fence: every member
 judges the whole project. An override changes the model, never the stake. `quick` efforts: sponsor `medium`, engineering `medium`,
-customer `low`, operations `medium`; an effort the user names stands as given.
+customer `low`, operations `medium`; an effort the user names stands as given. A seat sits on
+its fallback only when its default is not in `orchestrator_capabilities`, and never on one the
+user named a model for.
 
 ## Convene
 1. **Host.** Probe as `references/host.md` `## Probe` says; without T3 Code, say "bstack requires
    T3 Code" and stop. All five models and efforts must be in `orchestrator_capabilities`, on the
-   provider that lists the model (`effort` for Claude, `reasoningEffort` for Codex). If one is
-   not, name it and stop before dispatching anyone: the user names a replacement or agrees to meet
-   without that seat. Never substitute a model yourself.
+   provider that lists the model (`effort` for Claude, `reasoningEffort` for Codex,
+   `thought_level` for Antigravity). A seat whose default is not there takes the fallback the
+   table gives it, and you say which seat did when you tell the verdict. With no fallback, or
+   that missing too, name the seat and stop before dispatching anyone: the user names a
+   replacement or agrees to meet without that seat. Never substitute a model the table does not
+   give.
 2. **Baseline.** Take one stamp, `YYYYMMDD-HHMMSS`: it is the meeting's id in every key and
    path, reused only to retry this meeting. If a minutes file with that stamp exists in
    `docs/board/` or `tmp/board/`, take a new one. Record the absolute repository root, the

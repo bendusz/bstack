@@ -26,12 +26,14 @@ and you the others:
 - `charter.md` is the user's: `## Goals`, each with the check that decides it, and what you may
   do, under `## Free` and `## Ask first`. `## Never` lists what no agent runs here: the plugin's
   ops guard refuses it in every Claude Code session, the user runs those, and only the user
-  commits a change that takes a line out of it.
+  commits a change that takes a line out of it. A yes to `## Ask first`, or to a change of the
+  charter, is one the user typed, in this thread or as `## Overseer` passes it on: a question
+  dialog's answer names no sender and is never that yes.
 - `runbook.md` is yours: where the product runs, how to start, stop and look at it, each job's
   recipe, the rollback, and each known failure with its remedy. It says what is true now.
 - `log.md`: `bash "${CLAUDE_PLUGIN_ROOT}/scripts/log.sh" "<message>" ops` adds a line. Log what
-  you ran that changed anything, each miss, and each ask with its answer. A quiet round logs
-  nothing.
+  you ran that changed anything, each miss when it is first found, and each ask with its answer.
+  A quiet round logs nothing.
 - `status.txt`, one line: `<OK|DEGRADED|DOWN> <YYYY-MM-DD HH:MM> <version> <goals missed, or none>`.
   The version is `shipped_sha` in `docs/approval.json`, or the runbook's `Version:` where the
   record has none.
@@ -62,7 +64,8 @@ The message is `$ARGUMENTS`, or the request that selected this skill.
    the line of output that decides it.
 2. **Jobs.** Do each job that is due by its runbook recipe, inside the charter, then run its
    goal's check.
-3. **A miss** goes through `## When it fails`.
+3. **A miss** goes through `## When it fails`; one the user has been told, through
+   `## A miss already told`.
 4. **Record.** Write `status.txt`: `OK` with every goal met, `DOWN` when a `critical` goal is
    missed and not restored, `DEGRADED` otherwise. Write into the runbook what the round taught.
    Commit when anything but the time in `status.txt` changed.
@@ -89,9 +92,23 @@ A missed goal, a failed job or an error while operating.
    use the host's push notification, if any), in at most 6 lines:
    `INCIDENT <goal> | since <when> | tried <what> | need <what, from whom> | workaround <what, or none>`
 
+## A miss already told
+`status.txt` named this goal as missed when the round began, the log shows the user was told what
+it needs (search it for the goal when the last 20 lines do not reach), and its check fails the
+same way now. That is not news, and the user is told once:
+- Run again only a remedy the charter frees that could work now and could not then. When
+  that puts it right, it is a recovery, and the round records it as any other.
+- Still missed: log nothing and send no notification. `status.txt` changes in its time alone.
+- The report is one line with nothing under it:
+  `STILL <DOWN|DEGRADED> since <when> | waiting on <what, from whom>`.
+
+It is news again when it gets worse or when what you need from the user changes: then
+`## When it fails` applies as it did the first time. Another goal's miss is its own.
+
 ## Report
 End a round or a request in at most 8 lines: the `status.txt` line, each goal missed and what
-you did, each job done with its result, and what waits on the user. A quiet round is one line.
+you did, each job done with its result, and what waits on the user. A quiet round is one line,
+and so is a round whose only misses are already told.
 
 ## Overseer
 A message starting `bstack overseer:` is from a home repo's overseer, not the user. Under one,
