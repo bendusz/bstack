@@ -16,7 +16,9 @@ stands, and why things were decided. Everything else is branches, commits and tr
 - Nothing is built while the record is not `approved`.
 - When the product has shipped and its cold read is done (`acceptance.md` `## 4`), set `status`
   to `shipped` and write `shipped_at`, when it went out, and `shipped_sha`, the accepted
-  `rc_sha`; the other fields stay. A shipped record covers no new work: the next request is a
+  `rc_sha`; the other fields stay. A small plan has neither a candidate nor a cold read: its
+  record is written on the user's word at the walk, with the merge commit they walked
+  (`phases.md` `## Size`). A shipped record covers no new work: the next request is a
   new plan (`planning.md` `## 1`).
 - On a material plan change, stop: show `git diff <plan_commit> -- docs/plan.md`, ask again, and
   write a new record only on a new approval.

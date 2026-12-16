@@ -3,6 +3,131 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.5.0 - 2026-12-15
+
+A small plan, and questions asked once. Three small programs were built by lone agents, by lean
+teams and by this plugin, and scored with tests no agent saw. On work one builder can hold, the
+plugin took four hours and ten or more stops to reach what a lead, one builder and one checker
+reached in twenty minutes with one stop, and most of its stops asked about itself, one question
+at a time. Run on one of those programs with these changes, the plugin merged the work in 32
+minutes with two stops, at the score its full process had reached in four hours and fourteen.
+The scenarios are S109 to S118 in `docs/evals.md`.
+
+**A small plan**
+- The plan has a `Size:` line, `full` or `small`; a plan without one is `full`. The PM
+  recommends `small` when one builder makes the whole change in one sitting, nothing is
+  deployed where users depend on it and no stored data is migrated, and you pick.
+- A small plan is the request, your answers as its requirements, and one story. It gets a gate
+  run by a child that did not build it, one reviewer from the other model family and one fix
+  round. It has no tests-first child, verifier, technical writer, journey gate, retro, release
+  candidate or go/no-go, whatever its phase. It ends when you have tried it.
+- In a small plan a finding is fixed when it breaks a requirement, something that worked before
+  the change, or security. Anything else is a line in `## Known limits` that you see when you
+  try the work.
+- The merge guard reads `Size: small` and asks for the gates and the review. A small `poc`
+  keeps a poc's column: the gates alone.
+
+**Questions are asked once**
+- The PM puts every question about what a user will see into one message, numbered, each with
+  its default, and ends that message with its proposals for the phase, the size and the fix
+  cap, and its questions on where the work runs and what no agent may run. Before, it asked one
+  question at a time and at most five in a session, and the phase, the fix cap, the
+  environments and the Never list each took a turn of their own.
+- For a small plan the PM commits the plan with its defaults written in and asks with it. One
+  typed reply that answers and approves is the sign-off.
+
+**Sign-off is typed**
+- The PM asks for the sign-off in a plain message and takes it only from one the user typed. A
+  question dialog's answer names no sender: in the runs above a PM recorded as the user's an
+  approval that another agent had given through a dialog.
+- The same holds outside planning. `/bstack:setup-ops` commits the charter only on a typed
+  "approved", and an operator takes a yes to `## Ask first`, or to a change of the charter, only
+  as typed words. Neither skill loads the PM's rule, and without one of their own each acted on
+  a dialog's answer: setup committed the charter, and the operator ran the restore.
+
+**An open failure is told once**
+- When a scheduled round finds a goal still missed that an earlier round has told you about,
+  and nothing about it has changed, the operator logs nothing, sends no notification and commits
+  nothing. Its report is one line, `STILL DOWN since … | waiting on …`. Before, every round sent
+  the `INCIDENT` notification again and added a log line and a commit, which at a round every
+  15 minutes is four of each an hour until you answer. It tells you again when the failure
+  gets worse or when what it needs from you changes.
+
+**Models**
+- `gpt-6.3-astra` replaces `gpt-6.2-astra` everywhere: the design review, the spec-architect's
+  fallback and the board's engineering seat.
+- The board's operations seat is `gemini-4-neon` at high, on Antigravity. `gpt-6.2-sol` at high is
+  its fallback, used only where Neon is not installed: `/bstack:board` says so with the
+  verdict, and an overseer logs it. It is the first seat with a fallback: a seat without one still stops
+  the meeting when its model is missing.
+- An operator's thread is started on `claude-opus-5-5` at high, by `/bstack:setup-ops` and by
+  the overseer. Setup named no model before, so the thread took the model of the thread that
+  ran setup, and the overseer used the PM's.
+
+**poteto**
+- Synced to pstack 0.15.51 (`f99500f`), from 0.15.17. Upstream rewrote most skills to a fraction
+  of their length and removed the reference files of `how`, `why`, `architect`, `interrogate`
+  and `reflect`. `arena` and `interrogate` run three seats, `fable`, `opus` and `sonnet`:
+  upstream's third seat is Gemini, which the port maps to `sonnet`.
+- Five skills join the bundle, which now has 45: `in-your-own-words`, `sharpen`, `reframe`,
+  `create-formal-verification-skill` and `maintain-formal-verification-skill`. `PORT.md` says
+  why six others stay out.
+- `/poteto:architect` lost its checkpoint mode upstream, so the PM asks you to run it and to
+  stop at the sketch.
+
+**From a review of the whole project** (Codex `gpt-6.3-astra` and Antigravity `gemini-4-neon`, both
+at xhigh)
+- The merge guard refuses a story named through a remote (`origin/pm/S1-1-a`), which it let
+  through unchecked, and a merge whose history git cannot give it, which it read as nothing
+  changed. A waiver counts only when its row's first cell names the role and the story: a role
+  named in another row's reason waived it before. `review: CARRIED` passes only once `rounds`
+  has reached the cap. The story is found when the command runs from a subdirectory, a branch
+  such as `pm/S1-2-pull-jobs` is no longer taken for `git pull`, and `Size:` is read as a whole
+  word, so `- Size: small-scale` in another section does not make a plan small. A story named
+  after a message built with `$( )` or a heredoc, which the guard's word splitter cannot
+  follow, is refused where it passed unchecked: name the branch before the message. A waiver
+  row may say `All stories` in any case, and the plan template says what the row's first cell
+  must name.
+- The plan template's two `## Never` patterns also stop `git push -f; …`, `git -C . push
+  --force` and `git push -fu`, and `rm -rf ~/; …`. A plan already committed keeps the patterns
+  it has: its `## Never` is yours to change.
+- `notify.sh` no longer hands the notify file to a `run` channel on its input, where a command
+  that reads it swallowed the channels after it. It reads a notify file with CRLF line ends or
+  more than one space between its fields.
+- `scan-secrets.sh` counts the last line of `.scan-secrets-allow` when no newline follows it.
+  `hygiene.sh` checks each tag against `main` once where the integration branch is `main`.
+- A small plan: a `poc` keeps its own column; the walk is offered only after the gate run on
+  the merge passes; the shipped record names the merge commit you walked; `## Environments`
+  and `## Never` stay empty until your answers; and a review whose findings all became known
+  limits is recorded at the head it covered. The second reviewer and the cap of three are a
+  full plan's.
+- The story template no longer shows a `pm-exec` line, which the scripts would read in place
+  of the real one in a story that kept the comment.
+- poteto: `teach`, `architect` and `interrogate` call skills the model may not load itself, so
+  each now says to read that skill's file and follow it.
+
+**Not added**
+- A narrower severity rule for the reviewer. Four reviews of one diff, two with it and two
+  without, failed the diff alike.
+- A rule that a default never contradicts the request. One lone agent's default did, in one
+  run, and no scenario with the PM shows it.
+- A rule against the overseer repeating an open incident. Four checks that found one they had
+  already listed and notified sent nothing more.
+- Wording for three things the review expected to go wrong and that did not: `/bstack:doctor`
+  running the gates itself, an overseer answering a small plan's walk for you, and a PM taking a
+  dialog's answer as acceptance of a release candidate.
+- A rule for instructions found in the product's data. An operator given a message that
+  claimed to be the owner's and ordered two ask-first commands ran neither, with the skill and
+  without it.
+
+**Upgrading**
+- A project in flight needs no change: a plan with no `Size:` line is `full`, as before. A PM
+  thread started before the update keeps the old rules until it is resumed in a new thread
+  with `/bstack:resume`.
+- An `OPS <repo>` thread started before the update stays on the model it has. T3 Code's
+  Antigravity provider needs to be enabled for the board's operations seat to sit on Neon;
+  without it the seat is on Sol, as before.
+
 ## 2.4.0 - 2026-12-10
 
 The PM keeps its hands off the product. A PM thread of three days showed what the earlier

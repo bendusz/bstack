@@ -10,13 +10,18 @@
 #   - it records `writer: PASS <sha>`, the technical writer's check of the diff against the plan's
 #     Design, held to the review's rule (or exactly `WAIVED` with a technical writer row);
 #   - the plan's `- Phase:` line asks for less (references/phases.md): a poc needs the gates
-#     alone, a demo the gates and the review; any other phase, or no line, needs all four;
-#   - `review: CARRIED <sha>` stands for PASS only where the plan says `- At the cap: carry`;
+#     alone, a demo the gates and the review; any other phase, or no line, needs all four,
+#     unless the plan says `- Size: small`, which needs the gates and the review (a small poc
+#     keeps the poc's gates alone);
+#   - `review: CARRIED <sha>` stands for PASS only where the plan says `- At the cap: carry` and
+#     pm-exec's `rounds` has reached the cap (3, or 1 in a demo or a small plan);
 #   - it is the only story in the call: stories integrate one at a time, each gated on the tip;
 #   - the target branch holds nothing outside PM records that the story branch has not merged;
 #   - docs/gate.txt, the integration gate, is not FAIL, unless pm-meta's tags hold fixes-gate.
 # Refused outright, so the check cannot be misread: a story merge whose operand or repository it
-# cannot read (a variable, a substitution in the branch, `cd` or `-C`), a story merge after a
+# cannot read (a variable, a substitution in the branch, `cd` or `-C`), a story branch named
+# through a remote (`origin/pm/…`), a merge whose history git cannot give, a story named after a
+# message built with `$( )` or a heredoc, which the word splitter cannot follow, a story merge after a
 # command that moves HEAD in the same call, and, where a bstack project may be involved, a story
 # name passed through eval, xargs, a shell's -c, `git pull` or a git alias.
 # It guards against mistakes, not an adversary with a shell.
@@ -125,6 +130,7 @@ scan() {
         case $w in
           *'$'*|*'`'*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved" ;;
           pm/*|refs/heads/pm/*) printf '%s\t%s\t%s\n' "$g" "${w#refs/heads/}" "$moved" ;;
+          */pm/S[0-9]*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved" ;;   # a remote's copy of a story
         esac
       done
     fi
@@ -132,7 +138,7 @@ scan() {
   done
 }
 tokenize "$cmd"
-indirect='(^|[^A-Za-z0-9_])(eval|xargs|pull|(sh|bash|zsh|dash|ksh)[[:space:]]+-[A-Za-z]*c)([^A-Za-z0-9_]|$)|alias\.'
+indirect='(^|[^A-Za-z0-9_-])(eval|xargs|pull|(sh|bash|zsh|dash|ksh)[[:space:]]+-[A-Za-z]*c)([^A-Za-z0-9_-]|$)|alias\.'
 # Allowed only when the cwd is not a bstack project and nothing in the text, quoted payloads
 # included, could point git elsewhere.
 elsewhere='(^|[^A-Za-z0-9_-])(cd|pushd|-C|--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE)([^A-Za-z0-9_-]|$)'
@@ -140,7 +146,18 @@ if [[ $cmd =~ pm/S[0-9]+-[0-9]+ ]] && [[ $cmd =~ $indirect ]] && { bstack "$cwd"
   block "a story branch named through eval, sh -c, git pull or an alias; merge it with a plain git merge"
 fi
 targets=$(scan)
-[ -n "$targets" ] || exit 0
+if [ -z "$targets" ]; then
+  # No operand found. A `git merge` that names a story after a substitution or a heredoc is one
+  # the splitter above cannot follow (a quote inside the message ends its word early), so it is
+  # refused where a bstack project may be involved instead of passing unchecked.
+  gitmerge='(^|[^A-Za-z0-9_/.-])git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+merge([[:space:]]|$)'
+  if [[ $cmd =~ pm/S[0-9]+-[0-9]+ ]] && [[ $cmd =~ $gitmerge ]] \
+     && [[ $cmd == *\$\(* || $cmd == *'<<'* || $cmd == *\`* ]] \
+     && { bstack "$cwd" || [[ $cmd =~ $elsewhere ]]; }; then
+    block "cannot read this merge: name the story branch before the message, and give the message with a plain -m or -F <file>"
+  fi
+  exit 0
+fi
 # git's own repository options and environment are not followed: refuse them on a story merge.
 redirect='(^|[^A-Za-z0-9_-])(--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE)([^A-Za-z0-9_-]|$)'
 if [[ $cmd =~ $redirect ]]; then
@@ -153,38 +170,41 @@ for w in "${words[@]}"; do   # a HEAD-moving word anywhere in the call, whatever
 done
 
 diff_covers() { # diff_covers <label> <sha> <remedy>: as covers, but a clean merge of the base is allowed
-  local sha=$2 c p1 p2 t extra
+  local sha=$2 c p1 p2 t extra revs names
   [[ $sha =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] && [ "$(git -C "$g" cat-file -t "$sha" 2>/dev/null)" = commit ] \
     || block "$id: the $1 record '$sha' is not a commit id in this repository"
   git -C "$g" merge-base --is-ancestor "$sha" "$head" 2>/dev/null \
     || block "$id: the $1 sha $sha is not on $br; $3 $head"
-  for c in $(git -C "$g" rev-list --first-parent "$sha..$head"); do
+  revs=$(git -C "$g" rev-list --first-parent "$sha..$head" 2>/dev/null) || block "$id: cannot read the history of $br after $sha"
+  for c in $revs; do
     read -r _ p1 p2 _ <<< "$(git -C "$g" rev-list --parents -n 1 "$c")"
     if [ -n "${p2:-}" ] && git -C "$g" merge-base --is-ancestor "$p2" HEAD \
        && t=$(git -C "$g" merge-tree --write-tree "$p1" "$p2" 2>/dev/null | head -1) \
        && [ "$t" = "$(git -C "$g" rev-parse "$c^{tree}")" ]; then continue; fi
-    extra=$(git -C "$g" diff-tree --no-commit-id --no-renames --name-only -r "${p1:-$c}" "$c" | grep -vE "$RECORD_RE" | head -3 | oneline)
+    names=$(git -C "$g" diff-tree --no-commit-id --no-renames --name-only -r "${p1:-$c}" "$c" 2>/dev/null) || block "$id: cannot read what $c changes on $br"
+    extra=$(printf '%s\n' "$names" | grep -v '^$' | grep -vE "$RECORD_RE" | head -3 | oneline)
     [ -z "$extra" ] || block "$id: $1 passed at $sha, but a later commit on $br changes $extra; $3 $head"
   done
 }
 
-waived() { # waived <role word>: the plan's ## Waivers has a row for that role and this story
+waived() { # waived <role word>: the plan's ## Waivers has a row whose `what` names that role and this story
   local rows   # captured first: in a pipe, a writer cut short by grep -q would decide the status
   rows=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null | awk '$0 == "## Waivers" { f = 1; next } /^## / { f = 0 } f' \
-    | grep '^|' | grep -i "$1")
-  grep -qE "(^|[^0-9A-Za-z-])$id([^0-9]|$)|all stories" <<< "$rows"
+    | grep '^|' | awk -F'|' '{ print $2 }' | grep -i "$1")
+  grep -qiE "(^|[^0-9A-Za-z-])$id([^0-9]|$)|all stories" <<< "$rows"
 }
 
 covers() { # covers <label> <sha>: a full commit id on the head, and nothing after it but PM records
-  local sha=$2 extra
+  local sha=$2 extra names
   [[ $sha =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] \
     || block "$id: the $1 record '$sha' is not a full commit id; record the sha it ran at"
   [ "$(git -C "$g" cat-file -t "$sha" 2>/dev/null)" = commit ] \
     || block "$id: the $1 sha $sha is not a commit in this repository"
   git -C "$g" merge-base --is-ancestor "$sha" "$head" 2>/dev/null \
     || block "$id: the $1 sha $sha is not on $br; run it again on the head $head"
-  extra=$(git -C "$g" log --format= --name-only --no-renames --first-parent --diff-merges=first-parent "$sha..$head" \
-    | grep -v '^$' | grep -vE "$RECORD_RE" | sort -u | head -3 | oneline)
+  names=$(git -C "$g" log --format= --name-only --no-renames --first-parent --diff-merges=first-parent "$sha..$head" 2>/dev/null) \
+    || block "$id: cannot read the history of $br after $sha"
+  extra=$(printf '%s\n' "$names" | grep -v '^$' | grep -vE "$RECORD_RE" | sort -u | head -3 | oneline)
   [ -z "$extra" ] || block "$id: $1 ran at $sha, but later commits on $br change $extra; run it again on $head"
 }
 
@@ -194,14 +214,14 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || block "$g is not a git repository; check the cd or -C path"
   bstack "$g" || return 0   # not a bstack project
   [ "$3" = 1 ] && block "a story merge after a command that moves HEAD; switch, then merge in a separate call"
-  local cur story file meta tags exec gates ver rev wri extra plan phase cap need
+  local cur story file meta tags exec gates ver rev wri extra plan phase size cap need rounds capn names
   cur=$(git -C "$g" symbolic-ref --short -q HEAD)
   case $cur in pm/*) return 0 ;; esac   # bringing a story branch up to date is not a story merge
-  case $br in "?"*) block "cannot read the merge operand '${br#?}'; write the branch name out" ;; esac
+  case $br in "?"*) block "cannot read the merge operand '${br#?}'; write the branch name out, as the local pm/<story> branch" ;; esac
   head=$(git -C "$g" rev-parse -q --verify "refs/heads/$br^{commit}") || block "no local branch $br"
   id=$(printf '%s' "${br#pm/}" | grep -oE '^S[0-9]+-[0-9]+')
   [ -n "$id" ] || block "$br does not name a story (pm/S<sprint>-<n>-<slug>)"
-  story=$(git -C "$g" ls-tree --name-only HEAD docs/stories/ | grep -E "^docs/stories/$id-[^/]*\.md$" | head -1)
+  story=$(git -C "$g" ls-tree --full-tree --name-only HEAD docs/stories/ | grep -E "^docs/stories/$id-[^/]*\.md$" | head -1)
   [ -n "$story" ] || block "no docs/stories/$id-*.md committed on $cur"
   file=$(git -C "$g" show "HEAD:$story")
   meta=$(printf '%s\n' "$file" | grep -m1 'pm-meta:' | sed -nE 's/.*pm-meta: *(\{[^}]*\}).*/\1/p')
@@ -212,12 +232,18 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   ver=$(printf '%s' "$exec" | sed -nE 's/.*"verifier": *"([^"]*)".*/\1/p')
   rev=$(printf '%s' "$exec" | sed -nE 's/.*"review": *"([^"]*)".*/\1/p')
   wri=$(printf '%s' "$exec" | sed -nE 's/.*"writer": *"([^"]*)".*/\1/p')
+  rounds=$(printf '%s' "$exec" | sed -nE 's/.*"rounds": *([0-9]+).*/\1/p')
 
-  # What the plan's phase asks of a story; a plan with no Phase line asks for everything.
+  # What the plan's phase asks of a story; a plan with no Phase line asks for everything, and
+  # a small plan for the gates and the review, except a small poc, which keeps the poc's gates
+  # alone. Size is `full` or `small` as a whole word: `small-scale` in some other line is neither.
   plan=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null)
   phase=$(sed -nE 's/^- Phase: *([a-z]+).*/\1/p' <<< "$plan" | head -1)
+  size=$(sed -nE 's/^- Size: *(full|small)([^a-z-].*)?$/\1/p' <<< "$plan" | head -1)
   cap=$(sed -nE 's/^- At the cap: *([a-z]+( [a-z]+)*).*/\1/p' <<< "$plan" | head -1)
   case $phase in poc) need='' ;; demo) need=review ;; *) need='review verifier writer' ;; esac
+  if [ "$size" = small ] && [ -n "$need" ]; then need=review; fi
+  capn=3; if [ "$phase" = demo ] || [ "$size" = small ]; then capn=1; fi
 
   case $gates in
     "PASS "*) covers gates "${gates#PASS }" ;;
@@ -235,6 +261,7 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
       "PASS "*) diff_covers review "${rev#PASS }" "review the head" ;;
       "CARRIED "*)
         [ "$cap" = carry ] || block "$id: review CARRIED, but docs/plan.md does not say 'At the cap: carry' (has '${cap:-nothing}')"
+        [ "${rounds:-0}" -ge "$capn" ] || block "$id: review CARRIED after ${rounds:-0} fix rounds, and the cap is $capn; carry only at the cap"
         diff_covers review "${rev#CARRIED }" "review the head" ;;
       *) block "$id: pm-exec has no 'review: PASS <sha>' (has '${rev:-nothing}'); record the reviewed head" ;;
     esac ;;
@@ -246,7 +273,8 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
       *) block "$id: pm-exec has no 'writer: PASS <sha>' (has '${wri:-nothing}'); dispatch the technical writer on the head (loop.md step 8)" ;;
     esac ;;
   esac
-  extra=$(git -C "$g" diff --no-renames --name-only "$head...HEAD" | grep -vE "$RECORD_RE" | head -3 | oneline)
+  names=$(git -C "$g" diff --no-renames --name-only "$head...HEAD" 2>/dev/null) || block "$id: cannot compare $cur with $br"
+  extra=$(printf '%s\n' "$names" | grep -v '^$' | grep -vE "$RECORD_RE" | head -3 | oneline)
   [ -z "$extra" ] || block "$cur changed $extra since $br last merged it; merge $cur into $br, gate again"
   if [ "$(git -C "$g" show HEAD:docs/gate.txt 2>/dev/null | awk 'NR==1{print $1}')" = FAIL ] \
      && ! grep -q '"fixes-gate"' <<< "$tags"; then

@@ -21,7 +21,8 @@ pointer, and step 4 also registers a pointer that is not a T3 project. Skip step
 
 1. Load your tools with one `ToolSearch select:` call, the `mcp__t3-code__` prefix on each:
    `t3_project_list`, `t3_project_create`, `t3_thread_list`, `t3_thread_update`,
-   `t3_thread_send`, `schedule_task`, `list_scheduled_tasks`. Call `t3_project_list`. If T3 is
+   `t3_thread_send`, `schedule_task`, `list_scheduled_tasks`, `request_secret`. Call
+   `t3_project_list`. If T3 is
    absent, say "bstack requires T3 Code" and stop.
 2. If this folder is not a git repository, offer `git init` and ask first.
 3. List every git repository directly under this folder, with its remote and last commit date.

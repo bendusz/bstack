@@ -31,11 +31,13 @@ post() { # post <content type> <url>, the body on stdin: never on the command li
 }
 channels=0; sent=0; n=0
 while IFS= read -r line || [ -n "$line" ]; do
-  n=$((n + 1))
+  n=$((n + 1)); line=${line%$'\r'}
   case $line in ''|'#'*) continue ;; esac
   kind=${line%% *}; rest=${line#* }; field=''; url=''
+  [ "$rest" = "$line" ] || rest=${rest#"${rest%%[! ]*}"}   # more than one space after the kind
   case $kind in
     json) field=${rest%% *}; url=${rest#* }
+      [ "$url" = "$rest" ] || url=${url#"${url%%[! ]*}"}
       if ! [[ $field =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || [ "$url" = "$rest" ] || [ -z "$url" ]; then
         printf 'notify.sh: line %s: json needs a field name and a URL\n' "$n" >&2; continue
       fi ;;
@@ -52,7 +54,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   case $kind in
     json) printf '{"%s":"%s"}' "$field" "$esc" | post 'application/json' "$url" || ok=0 ;;
     text) printf '%s' "$msg" | post 'text/plain; charset=utf-8' "$url" || ok=0 ;;
-    run) sh -c "$rest \"\$1\"" notify "$msg" >/dev/null 2>&1 || ok=0 ;;
+    run) sh -c "$rest \"\$1\"" notify "$msg" </dev/null >/dev/null 2>&1 || ok=0 ;;   # never the notify file on its stdin
   esac
   if [ "$ok" = 1 ]; then sent=$((sent + 1)); else printf 'notify.sh: line %s (%s) failed\n' "$n" "$kind" >&2; fi
 done < "$file"

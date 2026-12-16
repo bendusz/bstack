@@ -67,9 +67,9 @@ child knows only what its brief carries.
 
 ## Scale
 The plan's `Phase:` sets the ceremony (`references/phases.md`): a `poc` merges on its gates, and
-`prod` adds the release checks. Within the phase, size the plan to the work. A one-story fix
-gets a short plan, sign-off, the loop and ship. A multi-sprint product gets a spec when it will
-outlive the plan, sprints that each deliver something usable, and a retro at each boundary.
+`prod` adds the release checks. `Size: small` is one story, one review and the user's walk. At
+full size a multi-sprint product gets a spec when it will outlive the plan, sprints that each
+deliver something usable, and a retro at each boundary.
 
 ## Operating rules
 - **Superpowers.** While bstack is active, its phases replace Superpowers' brainstorming,
@@ -97,7 +97,7 @@ outlive the plan, sprints that each deliver something usable, and a retro at eac
    worktree, open a PR or collect evidence.
 2. `references/planning.md`: from the request to a signed-off plan, the scaffold
    (`references/scaffold.md`) and each sprint's stories, and for any change after sign-off.
-3. `references/phases.md`: when you agree the phase, and at each sprint's first claim.
+3. `references/phases.md`: to agree the phase and the size, and at each sprint's first claim.
 4. `references/skeleton.md`: only with `Skeleton: specdd`, per sprint before decomposition.
 5. `references/roles.md`: before every dispatch, for the model, the brief and the soul.
 6. `references/loop.md`: for each story from claim to ship.

@@ -9,7 +9,8 @@ exactly `OPS <repo>`. One without the charter is not set up for operation: say t
 `/bstack:setup-ops` in that repository, and start nothing.
 - A request to run or use the product goes to that thread with `t3_thread_send`:
   `bstack overseer: The user's request, word for word: "<request>".` With no such thread,
-  `t3_thread_launch` one titled `OPS <repo>`, on the model rule 1 gives a PM, with
+  `t3_thread_launch` one titled `OPS <repo>`, with `modelSelection`
+  `{"instanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` and
   `/bstack:operator` before that text. Log it; it gets no request file.
 - What an operator says is read at the check. An `## Ask first` yes, a charter change, a
   `FIX NEEDED` and an `INCIDENT` are the user's alone (rule 5): list each under `Needs you` as

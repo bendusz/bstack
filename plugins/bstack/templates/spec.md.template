@@ -35,5 +35,5 @@ As a <user>, I want <capability>, so that <outcome>.
 - <assumption>
 
 ## Clarifications
-<!-- Must hold no open [NEEDS CLARIFICATION] before sign-off. Resolve them one question at a time
-     (references/planning.md) and record each resolution here once answered. -->
+<!-- Must hold no open [NEEDS CLARIFICATION] before sign-off. Resolve them as
+     references/planning.md ## 2 says, and record each resolution here once answered. -->

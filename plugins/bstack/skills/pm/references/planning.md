@@ -1,8 +1,8 @@
 # Planning: from request to build-ready stories
 
 Enter with a request. Leave with a signed-off `docs/plan.md`, the scaffold committed, and
-build-ready story files for the next sprint. Size it to the work: a one-story fix needs a short
-plan, no spec and no sprints. Nothing is built before sign-off.
+build-ready story files for the next sprint. Size it to the work: `Size: small` is a short plan
+with one story (`phases.md` `## Size`). Nothing is built before sign-off.
 
 ## 1. Ground
 - Not a git repository: offer `git init`, and ask first. Git is the record, so planning needs it.
@@ -20,13 +20,21 @@ plan, no spec and no sprints. Nothing is built before sign-off.
   `docs/research/` report in the plan's decision.
 
 ## 2. Converge
-- Talk with the user and build on their answers. Ask one question at a time; do not interrogate.
-  When more than one question is open, number them: a number stays with its question until it
-  is answered, and a new question takes the next number never used.
-- Agree the phase first: what is being proven, and to whom (`phases.md`). Propose the lowest
-  phase that delivers the request and name what it leaves to later ones. Those go into
-  `## Phases` as outline rows and are not planned now. Ask what happens at the fix cap
-  (`At the cap:`, `loop.md` step 6); `ask` is the default.
+- **Ask before you plan.** Read the request, and the code where there is some, then put to the
+  user in one message every point where the request is silent or reads two ways, the code does
+  not settle it, and the answer changes what a user of the product sees. Number them and give
+  your default for each, so that "defaults" is an answer. These questions come first and have
+  no cap. A number stays with its question until it is answered, and a new question takes the
+  next number never used. Build on the answers; a second message is for what the answers opened.
+- **The factory's settings end that message.** The phase, the size and the fix cap go last in
+  it as your proposals to accept or change, with where the work runs and the Never list. None
+  takes a stop of its own.
+- The phase: what is being proven, and to whom (`phases.md`). Propose the lowest phase that
+  delivers the request and name what it leaves to later ones. Those go into `## Phases` as
+  outline rows and are not planned now.
+- The size (`phases.md` `## Size`): propose `small` when the work fits it, and name what a small
+  plan leaves out.
+- The fix cap (`At the cap:`, `loop.md` step 6): `ask` is the default.
 - Agree where the work runs before you write a command: where code is edited, where the gates
   and the product's services run, and where it deploys. Ask for each and assume none, this
   machine included, however ready it looks. Say what this machine has (its memory, what is
@@ -43,14 +51,15 @@ plan, no spec and no sprints. Nothing is built before sign-off.
 - When a decision has real options, give 2 or 3 with trade-offs and your recommendation, and why.
 - Cover purpose and value, must-haves against nice-to-haves, the constraints of tech, time and
   audience, and how you will know it worked.
-- Write every unknown inline as `[NEEDS CLARIFICATION: <question>]`, never a guess. Ambiguity
+- Write every unknown inline as `[NEEDS CLARIFICATION: <question>]`, never a guess and never an
+  assumption: a silence you settled without asking is a question you owed the user. Ambiguity
   carried into a build is the most common cause of a wrong one.
-- Resolve the markers one question at a time, at most 5 in a session, spent on what most changes
-  the build: the question, 2 or 3 options, a recommendation, one line on why it matters. After
-  each answer, record the decision where it belongs and in Clarifications, and delete the marker.
+- Resolve the markers together, in the one message above or one more like it: the question,
+  your default, one line on why it matters. After the answers, record each decision where it
+  belongs and in Clarifications, and delete the marker.
 - When the design has more than one viable shape and poteto is installed, ask the user to run
-  `/poteto:architect with checkpoint` (it is user-invoked). Fold the sketch into Design, with
-  each rejected alternative beside the decision it lost to.
+  `/poteto:architect` (it is user-invoked) and to stop at the sketch. Fold the sketch into
+  Design, with each rejected alternative beside the decision it lost to.
 
 ## 3. Write the plan
 - Create `docs/plan.md` from `<plugin>/templates/plan.md.template`, replacing its comments.
@@ -108,6 +117,8 @@ plan, no spec and no sprints. Nothing is built before sign-off.
 - Sign-off needs all three: no `[NEEDS CLARIFICATION]` left in the plan or spec (a non-blocking
   unknown may be carried as an explicit assumption or risk, agreed with the user), the plan
   committed, and an unambiguous "approved" from the user in the conversation.
+- Ask for it in a plain message and take it from one the user typed. A question dialog's answer
+  names no sender, so it is never the sign-off, nor any other word that is the user's alone.
 - Under a home repo, its overseer answers for the user wherever the answer is not the user's
   alone. A message that starts `bstack overseer:` is the overseer's, not the user's. You are
   under one when your request came in such a message, the record says `approved_by: overseer`,

@@ -50,14 +50,15 @@ else
 fi
 
 # tags
-off=
+off=; brs=$main; both="$main and $int"
+if [ "$int" = "$main" ]; then both=$main; else brs="$main $int"; fi
 for t in $(git tag); do
-  for br in "$main" "$int"; do
+  for br in $brs; do
     has "$br" || continue
     git merge-base --is-ancestor "refs/tags/$t" "$br" 2>/dev/null || off="$off $t(not on $br)"
   done
 done
-if [ -n "$off" ]; then warn tags "${off# }"; else ok "tags: every tag is on $main and $int"; fi
+if [ -n "$off" ]; then warn tags "${off# }"; else ok "tags: every tag is on $both"; fi
 
 # leftovers
 left=

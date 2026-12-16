@@ -56,7 +56,8 @@ charter already answers.
    pattern a line, and must print every one you wrote. Test each printed pattern against the
    command it is meant to stop and against one it must let through:
    `grep -Eq -e '<pattern>' <<<'<command>'`.
-6. Show the user both files. The charter is theirs: commit only on their "approved", and only these
+6. Show the user both files. The charter is theirs: commit only on their "approved", typed in a
+   plain message (a question dialog's answer names no sender and is never it), and only these
    two: `git add docs/ops/charter.md docs/ops/runbook.md`, then
    `git commit -m "ops: charter and runbook" -- docs/ops/charter.md docs/ops/runbook.md`. From that
    commit on, the plugin's ops guard refuses the `## Never` commands in every Claude Code
@@ -64,7 +65,9 @@ charter already answers.
 7. With rounds on a schedule, and no task in `list_scheduled_tasks` with prompt
    `/bstack:operator round` bound to a thread of this project: the rounds get a thread of their
    own. `t3_thread_launch` one into this project, titled `OPS <repo>`, with the message
-   `/bstack:operator schedule <minutes>`; the operator schedules its rounds there, and a home
+   `/bstack:operator schedule <minutes>` and `modelSelection`
+   `{"instanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}`: an
+   operator never inherits your model. The operator schedules its rounds there, and a home
    repo's overseer finds it by that title. Never bind the rounds to this thread or rename it:
    it may be the PM's.
 8. Tell the user what you wrote, which recipes are `unconfirmed`, that the first round runs
