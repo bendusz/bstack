@@ -5,15 +5,17 @@ Story tests and verifiers prove stories. The RC proves to the user that the prod
 asked for, and the user's walk-through is the proof. Nothing ships without it.
 
 ## 1. Cut
-- Preconditions: `docs/gate.txt` `PASS` at the integration head, the last journey gate passed
+- Preconditions: `docs/gate.txt` says `PASS` at a sha with nothing but PM records (`state.md`)
+  committed after it on the integration branch, the last journey gate passed
   (`retro.md` `## 0`), no open `block` or `major`.
 - Freeze `rc_sha` = the integration head. Create `docs/acceptance.json` from
   `<plugin>/templates/acceptance.json.template` with `rc_sha` set, commit it and log it.
 - While an RC is open, merge only stories its walk-through asks for. Each one cuts a new RC.
 
 ## 2. Check
-- One verifier dispatch (`roles.md`, the same model and effort as for stories) on a detached
-  worktree of `rc_sha`, key `rc-<k>-verifier-0`. DONE WHEN: each `## Acceptance` journey from fresh
+- One verifier dispatch (`roles.md`, the same model and effort as for stories),
+  `isolation: "shared"`, WORKTREE the main checkout, which only PM records part from `rc_sha`,
+  key `rc-<k>-verifier-0`. DONE WHEN: each `## Acceptance` journey from fresh
   state, the parity check against its bar, and every `User-visible: yes` criterion. Evidence goes
   under `docs/evidence/rc-<k>/`.
 - List every difference the parity check or a journey finds by name, one line each: where, what

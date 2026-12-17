@@ -11,12 +11,12 @@ a dispatch fails on it twice), use its fallback and log it. Record the model use
 | PM | the plan's `PM model:`, the user's choice | none | No child takes it. An overseer starts one on the model `skills/overseer/SKILL.md` rule 1 names. |
 | builder: builds, fixes, tests only | `claude-opus-5-5` high | none: wait or escalate | One default, whatever the story's size. |
 | design review | `gpt-6.3-astra` high | `claude-opus-5-5` high | Reviewer soul, `focus: plan`, before a `Design review: yes` build. Rulings go into the story's Context. |
-| reviewer | `gpt-6.2-sol` medium | none: wait or escalate | The family that did not build. |
-| verifier | `claude-opus-5-5` high | `gpt-6.2-sol` high | Also the sprint journey gate and the release candidate. |
-| gate run | `claude-sonnet-5-5` medium | `gpt-6.2-sol` medium | Verifier soul, GOAL `Gates only` (`loop.md`). Never the child that built the tree. |
+| reviewer | `gpt-6.3-astra` medium | none: wait or escalate | The family that did not build. |
+| verifier | `claude-opus-5-5` high | `gpt-6.3-astra` medium | Also the sprint journey gate and the release candidate. |
+| gate run | `claude-sonnet-5-5` medium | `gpt-6.3-astra` medium | Verifier soul, GOAL `Gates only` (`loop.md`). Never the child that built the tree. |
 | technical writer | `claude-sonnet-5-5` high | `claude-opus-5-5` medium | Before every merge (`loop.md` step 8), and the cold read (`acceptance.md` `## 4`). |
 | spec-architect | `claude-opus-5-5` high | `gpt-6.3-astra` high | |
-| researcher | `gpt-6.2-sol` high | `claude-opus-5-5` high | |
+| researcher | `gpt-6.3-astra` medium | `claude-opus-5-5` high | |
 
 ## The brief
 `task` is `## Common` with `<role>` filled in, the role's soul (its section, without the heading),
@@ -24,7 +24,7 @@ this header, then the story's `## Context`. Fixed keys, nothing around them; lea
 that would say `n/a`:
 ```
 BRIEF <story-id> <role>
-BASE: <branch>@<full sha>  BRANCH: <name>  WORKTREE: <path|new>
+BASE: <full sha>  BRANCH: <name>  WORKTREE: <path|new>
 GOAL: <one outcome; two goals = two briefs>
 DONE WHEN:
 - AC-001: <criterion> | proof: <command> -> <expected>

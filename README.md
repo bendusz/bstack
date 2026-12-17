@@ -56,9 +56,11 @@ Where a machine can check a rule, a script does:
   Code with `BSTACK_NO_ENFORCE=1`.
 - **Ops guard.** A second hook refuses any command that a repository lists under `## Never`,
   in its plan while it is built and in `docs/ops/charter.md` once it is operated, in every
-  Claude Code session working there or reaching into it from another folder. It also refuses an agent's commit that takes a line out of that list: only
-  you commit that. A child on another provider, such as a Codex reviewer, runs no Claude Code
-  hook and is not covered. The same switch turns it off.
+  Claude Code session working there or reaching into it from another folder. It also refuses an agent's commit that takes a line out of that list, and a
+  merge or a rebase that would bring such a commit in: only you do that. A child on another
+  provider, such as a Codex reviewer, runs no Claude Code hook. It reads the same lines in the
+  project's `AGENTS.md`, where the PM copies them, and nothing but its own care holds it to
+  them. The same switch turns the guard off.
 - **`ledger.sh`.** One row per reviewed story's outcome, merged or not: its lineage, rounds,
   first-pass, reruns, wall time and model per role. It counts no tokens: tracking them would pull
   the PM's attention off the work.
@@ -167,7 +169,7 @@ Most of that process pays for itself only on work too large for one agent to hol
 builder can make the whole change in one sitting, with nothing deployed where users depend on
 it and no stored data to migrate, the PM recommends `Size: small` and you pick. A small plan is
 your request, your answers and one story. It gets a gate run, one reviewer from the other model
-family and one fix round, and it ends when you have tried the result. It has no verifier,
+family and one fix round (a small `poc` keeps its gate run alone), and it ends when you have tried the result. It has no verifier,
 technical writer, retro, release candidate or go/no-go, whatever its phase. A finding that
 breaks none of your requirements, nothing that worked before and no security rule is listed
 for you and not fixed.
@@ -190,10 +192,11 @@ answer is a machine you name or `none`. The table goes into the plan and the pro
 agents read this rule; no hook enforces it.
 
 With it you agree what no agent ever runs there, the plan's `## Never`. The PM proposes a forced
-push, a recursive delete of your home folder or disk, and a line for whatever destroys data
+push (`--force`, `-f` or a `+` before the refspec; a push with a lease is yours to add), a recursive delete of your home folder or disk, and a line for whatever destroys data
 where you said something runs. Each line is a pattern, and the ops guard refuses a command that
-matches one. No line at all is an answer too, and a plan written before 2.3.0 has none until you
-add it.
+matches one. The lines go into the project's `AGENTS.md` as well, with their reasons, for the
+children no hook covers. No line at all is an answer too, and a plan written before 2.3.0 has
+none until you add it.
 
 ## Notifications
 
@@ -232,17 +235,18 @@ comes to you.
 |---|---|---|
 | builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-5` high (none) |
 | design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-5` high) |
-| reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.2-sol` medium, the family that did not build (none) |
-| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-5` high (Codex `gpt-6.2-sol` high) |
-| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-5` medium (Codex `gpt-6.2-sol` medium) |
+| reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.3-astra` medium, the family that did not build (none) |
+| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-5` high (Codex `gpt-6.3-astra` medium) |
+| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-5` medium (Codex `gpt-6.3-astra` medium) |
 | technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-5` high (`claude-opus-5-5` medium) |
-| researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.2-sol` high (`claude-opus-5-5` high) |
+| researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-5` high) |
 | spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-5` high (Codex `gpt-6.3-astra` high) |
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
 overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-5` high), and its reader on
 `claude-sonnet-5-5` high. An operator's thread is started on `claude-opus-5-5` high, by setup
-and by the overseer alike. No default runs above high effort.
+and by the overseer alike. No role runs above high effort by default; the board's Codex seat
+sits at xhigh.
 
 ### Where each soul is
 
@@ -286,10 +290,10 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 
 ## The board
 
-`/bstack:board` seats four stakeholders, each a T3 child on its own model: a **sponsor**
-(`claude-opus-5-5`, high), an **engineering** lead (Codex `gpt-6.3-astra`, high), a **customer**
+`/bstack:board` seats four stakeholders, each a T3 child of its own, on its seat's model: a **sponsor**
+(`claude-opus-5-5`, high), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
 (`claude-fable-5-2`, medium) and an **operations** lead (Antigravity `gemini-4-neon`, high, or
-Codex `gpt-6.2-sol`, high, where Neon is not installed), who runs what ships. With no arguments they score how well placed the project is to reach
+Codex `gpt-6.3-astra`, xhigh, where Neon is not installed), who runs what ships. With no arguments they score how well placed the project is to reach
 its next milestone, from 0 to 10, and recommend what to do; `/bstack:board ask <question>` puts a
 question to them instead.
 
@@ -315,7 +319,9 @@ and `/bstack:overseer` makes Claude its overseer. The home repo delivers nothing
 stories. Each product keeps its own PM, in its own T3 project and thread, with its own gates and
 merge guard. The overseer answers for you wherever the answer is not yours alone, so a product
 you are not watching keeps moving. It delegates: whatever is done inside a product, a fix of one
-line and a look at why something is slow included, goes to that product's PM or operator.
+line and a look at why something is slow included, goes to that product's PM or operator. A PM
+or an operator takes a message as the overseer's only when a thread of the home repo sent it,
+which it checks through T3: the words `bstack overseer:` alone grant nothing.
 
 - **Setup** registers each nested repository as a T3 project, asking first, and writes an
   `AGENTS.md` with one pointer per repository, a wiki index and a `.gitignore` for the nested
@@ -357,7 +363,7 @@ line and a look at why something is slow included, goes to that product's PM or 
   hold. The verdict goes to the PM, which commits the minutes. The overseer tells the PM to
   adopt a recommendation that stays inside the plan.
 - **Check-ups.** A scheduled check, every 20 minutes unless you choose otherwise, acts on what
-  changed in each product. The overseer reads none of it itself: a reader child reads each
+  changed in each product. The overseer opens no product's threads itself: a reader child reads each
   product's gate, stories and threads and reports where it stands, with every question quoted
   in full. If the reader fails twice, the check says so under what needs you. A check shows
   you only what is new at it, numbers the questions and nothing else, and keeps the newest 20
@@ -393,7 +399,8 @@ no code.
   that decides whether it is met, and three lists: what the operator does unasked, what waits
   for your yes each time, and what no agent ever runs. The ops guard enforces the last list in
   Claude Code sessions. The operator proposes a change to the charter as a diff and never
-  widens it itself.
+  widens it itself. It follows the charter as you last committed it: a draft in the checkout
+  changes nothing until it is committed.
 - **The runbook**, `docs/ops/runbook.md`, is the operator's: where the product runs, each job's
   recipe, the rollback, and each failure it has met with the remedy that worked. Setup writes
   it from what the repository says, and the operator keeps it true.

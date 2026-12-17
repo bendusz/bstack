@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # TypeScript best practices
 
-Apply the **type-system-discipline** principle skill first.
+Apply the **type-system-discipline** principle skill first. The Skill tool does not load it for you here, since it is user-invoked: read `SKILL.md` in the `principle-type-system-discipline` folder beside this skill's and follow it.
 
 | Rule | Summary |
 |------|---------|

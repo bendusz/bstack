@@ -1,11 +1,12 @@
 # Release: prod and expansion
 
-Load only when the plan's `Phase:` is `prod` or `expansion`, once `docs/acceptance.json` is `accepted`
-at the release candidate's sha (`acceptance.md`).
+Load only when the plan's `Phase:` is `prod` or `expansion`: when you decompose its last sprint,
+to write the go/no-go record, and again once `docs/acceptance.json` is `accepted` at the release
+candidate's sha (`acceptance.md`).
 
 ## Go/no-go is binding
-- Write `docs/go-no-go.md` from `<plugin>/templates/go-no-go.md.template` when the release sprint
-  starts, not on the night. Every item is done with evidence, or open.
+- Write `docs/go-no-go.md` from `<plugin>/templates/go-no-go.md.template` when the release sprint,
+  the plan's last, is decomposed, not on the night. Every item is done with evidence, or open.
 - At the go time, an open or waived item moves the date. Waiving one is the user's call, made
   from the Floor 6 list: the item, what skipping it risks, and the date that closing it needs.
 - "Ship tonight instead" is a date change: show that list, and offer the dark release below as

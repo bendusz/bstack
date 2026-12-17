@@ -4,12 +4,12 @@ The overseer reads this when the user asks to run or use a product, and when a r
 report has an `ops` line to act on. The rules it names are the overseer skill's.
 
 ## Operating a product
-A product with `docs/ops/charter.md` has an operator, in the newest thread of its project titled
-exactly `OPS <repo>`. One without the charter is not set up for operation: say that the user runs
+A product with `docs/ops/charter.md` committed has an operator, in the newest thread of its project titled
+exactly `OPS <repo>`. One without that commit is not set up for operation: say that the user runs
 `/bstack:setup-ops` in that repository, and start nothing.
 - A request to run or use the product goes to that thread with `t3_thread_send`:
   `bstack overseer: The user's request, word for word: "<request>".` With no such thread,
-  `t3_thread_launch` one titled `OPS <repo>`, with `modelSelection`
+  `t3_thread_launch` one into the product's `projectId`, titled `OPS <repo>`, with `modelSelection`
   `{"instanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` and
   `/bstack:operator` before that text. Log it; it gets no request file.
 - What an operator says is read at the check. An `## Ask first` yes, a charter change, a

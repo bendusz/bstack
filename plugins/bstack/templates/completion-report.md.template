@@ -32,5 +32,5 @@ with the reason.
 - **Review:** reviewers run per story and the final verdicts; any accepted `minor` findings left open.
 - **Verification:** the verifier's status and sha per story, with evidence under `docs/evidence/<story-id>/` where captured.
 
-## Follow-ups & known issues
-- <Anything deferred, known limitations, or tech debt to revisit.>
+## Known limits
+- <Each line of the plan's `## Known limits`, and anything else put off, with what it breaks.>

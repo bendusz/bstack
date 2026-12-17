@@ -27,6 +27,11 @@ top=$(git -C "$common" rev-parse --show-toplevel 2>/dev/null) || top=$(dirname "
 file() { find "$top/docs/stories" -maxdepth 1 -name "$1-*.md" 2>/dev/null | head -1; }
 story=$(file "$id")
 [ -n "$story" ] || die "no docs/stories/$id-*.md in $top"
+once() { # once <story id>: die where two records share it
+  local twins; twins=$(find "$top/docs/stories" -maxdepth 1 -name "$1-*.md" | wc -l | tr -d ' ')
+  [ "$twins" -le 1 ] || die "$twins files under docs/stories/ start with $1-; a story id is used once in a repository"
+}
+once "$id"
 rounds=$(sed -nE 's/.*pm-exec:.*"rounds": *([0-9]+).*/\1/p' "$story" | head -1)
 [ -n "$rounds" ] || die "$story has no pm-exec rounds"
 [ "$rr" -le "$rounds" ] || die "review-rounds $rr is more than the story's $rounds fix rounds"
@@ -36,6 +41,7 @@ root=$id seen=" $id "   # follow Replaces: back to the first story of the lineag
 while :; do
   prev=$(sed -nE 's/^Replaces: *(S[0-9]+-[0-9]+).*/\1/p' "$(file "$root")" 2>/dev/null | head -1)
   [ -n "$prev" ] && [ -n "$(file "$prev")" ] || break
+  once "$prev"
   case $seen in *" $prev "*) die "Replaces: loops back to $prev" ;; esac
   root=$prev seen="$seen$prev "
 done

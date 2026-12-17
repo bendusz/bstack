@@ -33,11 +33,12 @@ channels=0; sent=0; n=0
 while IFS= read -r line || [ -n "$line" ]; do
   n=$((n + 1)); line=${line%$'\r'}
   case $line in ''|'#'*) continue ;; esac
-  kind=${line%% *}; rest=${line#* }; field=''; url=''
-  [ "$rest" = "$line" ] || rest=${rest#"${rest%%[! ]*}"}   # more than one space after the kind
+  # blanks and tabs part the fields, however many; what follows them stays as written
+  kind=${line%%[ $'\t']*}; rest=${line#"$kind"}; field=''; url=''
+  [ -z "$rest" ] && rest=$line || rest=${rest#"${rest%%[! $'\t']*}"}
   case $kind in
-    json) field=${rest%% *}; url=${rest#* }
-      [ "$url" = "$rest" ] || url=${url#"${url%%[! ]*}"}
+    json) field=${rest%%[ $'\t']*}; url=${rest#"$field"}
+      [ -z "$url" ] && url=$rest || url=${url#"${url%%[! $'\t']*}"}
       if ! [[ $field =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || [ "$url" = "$rest" ] || [ -z "$url" ]; then
         printf 'notify.sh: line %s: json needs a field name and a URL\n' "$n" >&2; continue
       fi ;;

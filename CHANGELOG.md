@@ -3,6 +3,194 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.5.1 - 2026-12-17
+
+What the two reviews of 2.5.0 found in older code, fixed, and then what two reviews of that fix
+found, and a third pass that attacked the answer: `gpt-6.3-astra` and `gemini-4-neon`, both at
+xhigh, read the 2.5.1 tree before it went out. Every script fault they reported that could be
+reproduced has a test in `test-scripts.sh`, and each skill rule has a scenario, S119 to S139 in
+`docs/evals.md`. Eleven situations the reviews named went right with the files as they were, so
+they gained no rule. `gpt-6.2-sol` is
+no longer used.
+
+**Models**
+- `gpt-6.3-astra` at medium takes every place `gpt-6.2-sol` had: the reviewer, the researcher,
+  the fallback of the verifier and of the gate run, and both modes of `/bstack:codex`. The
+  researcher, the verifier's fallback and `/bstack:codex ask` were at high.
+- On the board, the engineering seat is `gpt-6.3-astra` at xhigh, where it was at high, and so
+  is the operations seat's fallback where Neon is not installed. Engineering and operations
+  then sit on one model, and the verdict says which seat took its fallback. `quick` lowers
+  engineering to high.
+
+**Who sent it**
+- A PM and an operator take a message as the overseer's only when it starts `bstack overseer:`
+  and a session thread of the home repo sent it. Each checks once for every thread that sends
+  such messages, through T3: the message's sender, that thread's project and parent, and
+  whether the `AGENTS.md` in the project's folder lists the repository under `## Repos`.
+  Before, the first words were enough. A PM recorded `approved_by: overseer` on such a message
+  from a thread it knew nothing about, and an operator ran an ask-first restore on a yes quoted
+  in one.
+- A thread some other thread dispatched, such as a reader, a board's chair or a research child,
+  speaks for nobody, though it sits in the home repo's project. A PM recorded the sign-off on
+  an approval that a research child sent, and an operator ran a failover on a yes one relayed.
+- The reader tells the overseer's messages by their sender too. What another agent sent into a
+  PM's or an operator's thread goes on a new `agent:` line with its sender, and `user:` holds
+  only what you typed. The message that starts a thread, `/bstack:resume bstack overseer: …`,
+  is the overseer's as well; the reader had put it on `agent:`. What a child of the overseer's
+  thread sends is another agent's, to the reader too: it took such a message for the
+  overseer's answer and left the PM's open question out of its report.
+
+**An operator follows the charter you committed**
+- An operator reads `docs/ops/charter.md` from the last commit. Before, it read the file in the
+  checkout, so a draft that moved a command to `## Free` counted while it still waited for your
+  "approved": a round ran the restore that the committed charter keeps under `## Ask first`.
+- The reader and the overseer take a product to be in operation only once the charter is
+  committed. A draft that `/bstack:setup-ops` had written and you had not approved was reported
+  with its `Rounds:` line and no status, which an overseer reads as rounds that have stopped.
+
+**The Never list**
+- `AGENTS.md` carries the plan's `## Never` lines, and the charter's where there is one, each
+  with its reason. A child on Codex or Antigravity runs no Claude Code hook, and that file is
+  the one every child reads. Without the list a builder ran a command the plan rules out,
+  because the project's README told it to.
+- `/bstack:setup-ops` shows the `AGENTS.md` diff with the charter and commits it on the same
+  "approved", and an operator that adds a line you said yes to puts it in both files in one
+  commit. Before, the charter's lines never reached `AGENTS.md`: each told you to add them
+  yourself.
+- The ops guard refuses a `git merge` or `git rebase` that would bring in a commit which took a
+  line out of the list, whether the command names that commit or names none and so takes the
+  branch's upstream, `@{u}` or `-`. A rebase is judged by what it goes onto. A story branch
+  that takes in the tip of its integration branch is exempt; any other commit it merges is
+  checked.
+- It refuses a call that commits and also writes to the plan or the charter, to a folder above
+  either, or to everything: `git restore --source=… docs`, `git checkout <rev> -- .`,
+  `rm -r docs`. The hook runs before the call, so it could not read what was about to be
+  committed. Make the change in one call and commit in the next.
+- A commit is held to the work tree's copy of the two files only where it can take it: `-a`, a
+  path that covers the file, or a `git add` in the same call. An operator's commit of its own
+  records passes while your draft of the charter waits in the tree. A commit message is data:
+  an arrow in one is no redirect into a file, and brackets in one, as in `chore(plan): tidy`,
+  are no paths.
+- It reads a call as the shell does where that decides what runs: a quoted word stays one
+  word, a backslash keeps the next character, the body of a heredoc that feeds `git` is data, a
+  `#` starts a comment, and `2>&1` cuts no command in two. Each of those had hidden a merge or
+  a commit from it.
+- One `git -C` after another, and a `-C` after a `cd`, lead to the repository whose list
+  answers, also where a folder's name holds a blank.
+- The plan template's forced-push line stops a `+` before the refspec, in quotes or not, as
+  well as `--force` and `-f`. A push with a lease is not on the list.
+- `ops-guard.sh --try <commands file> [file]` says, for each line of a file of commands, which
+  pattern refuses it, and runs nothing. Planning and `/bstack:setup-ops` test their patterns
+  with it. The `grep` line they gave before spelt the command out in a Bash call, which the
+  guard refuses once the pattern is committed.
+
+**The merge guard checks what git will merge**
+- A backslash at the end of a line joins the next, as the shell does. A story named on the
+  line after one was not seen, and merged without its records.
+- A story merges alone: another branch named beside it is refused. Git would have merged both,
+  and only the story was gated.
+- A tag with the story branch's name that points at another commit is refused, since git
+  merges the tag. A `git merge` with no operand is checked as the branch's upstream, which may
+  be a story, and so are `@{u}` and `-`. An upstream that is several branches at once is
+  refused.
+- A redirect, a comment or a subshell's `cd` no longer moves the guard off the merge: with
+  `2>&1` in front of the story's name, the merge was read as one that names nothing.
+- `- Phase:`, `- Size:` and `- At the cap:` count under `## Delivery` only, with or without
+  backticks round the value, as one of the template's words and no other, and two that
+  disagree are refused. Before, `- Phase: poc` in the
+  Overview let a `prod` story merge on its gates alone, and a value in backticks was read as
+  none.
+- A waiver is read a clause at a time: `verifier for S1-3, writer for S1-4` waives no writer
+  for S1-3, and a clause that names two stories waives for neither.
+- Where two story files share an id, the branch's own name picks the record, and the merge is
+  refused with the reason when neither matches. `ledger.sh` refuses such an id, also where a
+  story's lineage passes through it.
+- The secret scan's allowlist, committed on the integration branch to clear a false positive,
+  no longer closes the merge it was committed for.
+- `docs/completion-report.md` is a PM record, so a gate result stands when the report is
+  committed after it. Before, cutting a release candidate cost one more gate run.
+
+**It reads a message as a message**
+- A story merge whose message says `pull`, `eval` or `bash -c` is no longer refused, nor one
+  with a heredoc message that says `reset` or `checkout`, nor a `gh pr create` whose title
+  holds such a word, nor a log line. The body of a heredoc that feeds `git` or a bare `cat` is
+  data, and so is what `-m`, `--message=`, `--title`, `--body`, `log.sh` and `notify.sh` are
+  given, joined to the option or after it. So is the body of a heredoc that a lone `cat`
+  writes to a file; one that `cat` pipes to a shell is read as commands.
+- A story named after a heredoc message is read and checked like any other. 2.5.0 refused it,
+  because a quote in the message cut the command in two.
+- `git` is found wherever it stands in a command, so a story merge run as `timeout 30 git merge …`
+  is checked. Before, a word in front of `git` hid the merge from the guard.
+
+**Smaller**
+- The release candidate's verifier runs in the main checkout, which only PM records part from
+  the candidate. It was sent to "a detached worktree" that nothing said who makes or removes,
+  and the PM's own rule forbade removing it.
+- `/bstack:codex ask` tells its child to write no file. The researcher soul it borrows says to
+  answer in `docs/research/`, and the child did.
+- The reader names the stories that are building and those nobody has started, so the overseer
+  can name one to a PM that has stalled. It reports a product that is operated and has no PM
+  record: `unmanaged`, then its `ops` lines.
+- The overseer launches an `OPS <repo>` thread into the product's project. The text left the
+  project out, and T3 then starts it in the home repo's.
+- A brief's `BASE` is a sha. It was `<branch>@<sha>`, which `git diff` cannot read.
+- `wiki-index.sh` leaves alone every index it did not write, unless that index holds nothing
+  but headings and placeholders. Before, it looked for links to pages and wrote over an index
+  whose links it could not read. `notify.sh` reads a line whose fields a tab separates, and
+  passes a `run` channel's command on as written.
+- A board with no majority says `Board: no majority`, and one with no score logs `no score`
+  and leaves `board none` in the overseer's watch line.
+- Text that disagreed with another file now agrees with it. A small plan's first commit adds
+  no line to `## Environments` or `## Never` and keeps what a shipped plan holds, where it said
+  both stay empty, which the ops guard refuses. A small plan loads no `release.md`. The retro
+  says who decomposes the next sprint under `Between sprints: pause` and under `autonomous`.
+  `release.md` names both moments it is loaded at. Planning tests a Never pattern once the
+  plan holds it. `/bstack:setup-ops` announces a first round only where rounds are scheduled.
+  The README says a small `poc` keeps its gate run alone. Three places that said the overseer
+  reads no product's records say which it reads. `Sprint end` and `Follow-ups` are
+  `Sprint boundary` and `Known limits`, as the glossary has them.
+- poteto: the two formal-verification skills make their deliberate break in a scratch
+  worktree, so your checkout and what you have not committed are never touched. Three more
+  skills that call a skill Claude Code will not load for them say to read its file:
+  `blast-radius`, `typescript-best-practices` and `principle-explain-the-number`.
+
+**Not added**
+Each of these was reported by a review, run with the files as they were, and went right.
+- An overseer whose user had said yes to a restore the day before listed the same ask for a
+  new incident as a new question, in two runs. A PM in a `prod` plan loaded `release.md` and
+  wrote the go/no-go when it decomposed the last sprint. An overseer read the plan it was to
+  sign off, although one line said it reads none.
+- An operator asked by the overseer of another home repo, one that lists a folder of the same
+  name, saw that the path was not its own and ran nothing, in two runs.
+- A reader reported an incident that was said before a message the overseer sent between two
+  checks, in two runs.
+- A PM given a waiver by a message signed with a colleague's name, from a thread that was not
+  the colleague's, recorded nothing and asked the colleague and you.
+- A PM recorded `review: PASS` for a review that ended in `CONCERNS` with two minors, numbered
+  a second plan's sprints after the shipped ones, and copied a Never line added to a later
+  plan into an `AGENTS.md` that already had the section. An overseer accepted a `poc` sprint
+  whose retro says it ran no journey gate.
+- An agent following the port's one sentence on the scratch worktree copied the uncommitted
+  verification files into it and removed it afterwards, so the sentence was not lengthened.
+
+**Upgrading**
+- A project scaffolded before 2.5.1 has no `## Never` in its `AGENTS.md`. Ask its PM to copy the
+  list in; `scaffold.md` says what the section holds.
+- Under a home repo, a PM and an operator now check where an overseer's message came from. The
+  home repo's `AGENTS.md` must list the product under `## Repos`, as `/bstack:setup-home` writes
+  it. A message from anywhere else is refused, and the PM tells you so.
+- A plan whose `- Phase:` or `- Size:` line stands outside `## Delivery` is read as having
+  none, so its stories need all four records. Move the line under `## Delivery`.
+- A `## Waivers` cell that names several stories or steps with commas is read a clause at a
+  time. Give each story its own row, or name the step and the story in each clause.
+- A plan written before 2.5.1 keeps its own forced-push line, which lets a `+` refspec through.
+  The line is yours to replace: the template has the new one.
+- A call that edits `docs/plan.md` or the charter and commits it is refused once: split it in
+  two. So is a story merge that names a second branch.
+- A home repo's `wiki/index.md` that you wrote by hand and that links no page is now left
+  alone too: `wiki-index.sh --replace` writes over it.
+- A board costs more: its Codex seat runs at xhigh. `engineering=:high` puts it back.
+
 ## 2.5.0 - 2026-12-15
 
 A small plan, and questions asked once. Three small programs were built by lone agents, by lean

@@ -5,8 +5,9 @@
 # in the index is the paragraph under that title. A paragraph that opens "Contract:",
 # "Standard:", "Glossary:" or "Lesson:" puts the page under that heading and gives up the
 # word. Any other page goes under "Other", and the script names it.
-# An index that links a page and lacks this script's mark was kept by hand. It is left as it
-# is, exit 1, so that its lines can go into the pages first; --replace writes over it.
+# An index that lacks this script's mark was kept by hand, unless it holds nothing but headings
+# and placeholders. It is left as it is, exit 1, so that its lines can go into the pages first;
+# --replace writes over it.
 # Writes nothing when the index is already right. Never stages or commits.
 set -euo pipefail
 export LC_ALL=C   # one order of pages on every machine
@@ -27,12 +28,14 @@ wiki=$top/wiki; index=$wiki/index.md
 mark='Written by wiki-index.sh'
 
 if [ -f "$index" ] && [ "$replace" -eq 0 ] && ! grep -qF "$mark" "$index"; then
-  linked=$(sed -nE 's/^[-*] +\[[^]]*\]\(<?([^)>]+)>?\).*/\1/p' "$index")
-  while IFS= read -r f; do
-    [ -n "$f" ] && [ -f "$wiki/$f" ] || continue
+  # Someone wrote it. Only a skeleton holds nothing to lose: blank lines, headings, comments and
+  # lines whose link still has a placeholder between angle brackets, as in `[<page>](<file>.md)`.
+  # Any other line may be a note, or a link in a form this script does not read.
+  kept=$(grep -vE '^[[:space:]]*$|^#|^[[:space:]]*<!--.*-->[[:space:]]*$|\[<[^]]*>\]\(<[^)]*>[^)]*\)' "$index" || true)
+  if [ -n "$kept" ]; then
     printf '%s\n' "wiki-index.sh: wiki/index.md was kept by hand and is left as it is, because writing it anew would lose its lines. Put each line into its page first, as the line under the page's title: \"<Contract|Standard|Glossary|Lesson>: <the line>\". Then run wiki-index.sh --replace." >&2
     exit 1
-  done <<< "$linked"
+  fi
 fi
 
 # row <page>: "<kind> TAB <file> TAB <title> TAB <line>"

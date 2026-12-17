@@ -17,7 +17,9 @@ time. A line with no time yet counts as not moved, from `still 0`.
   that died.
 
 Act on the count, once at each check:
-1. **1 or 2.** A PM that is idle or failed, with a story it can build that nobody has claimed:
+1. **1 or 2.** A PM that is idle or failed, with a story it can build that nobody has claimed
+   (the reader's `not started` names them in the plan's order; whether the first can be built
+   is the PM's to answer):
    send `bstack overseer: nothing holds <story>: carry on.` Otherwise leave it: a build may be
    under way.
 2. **3, 4 or 5.** At 3, whatever the PM's state, send

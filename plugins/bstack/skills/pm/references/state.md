@@ -51,7 +51,7 @@ The claim commit, on the integration branch and before any dispatch, appends to 
 The PM's records, never a story's code: `docs/stories/`, `docs/evidence/`, `docs/retros/`,
 `docs/board/`,
 `docs/log.md`, `docs/ledger.md`, `docs/plan.md`, `docs/handoff.md`, `docs/go-no-go.md`,
-`docs/acceptance-differences.md`,
+`docs/completion-report.md`, `docs/acceptance-differences.md`,
 `docs/approval.json`, `docs/acceptance.json` and `docs/gate.txt`. A commit that touches only these
 leaves a gates or verifier sha valid; the merge guard holds the same list. It also holds
 the operator's `status.txt`, `log.md` and `runbook.md` under `docs/ops/`. Nothing under
@@ -75,9 +75,12 @@ the operator's `status.txt`, `log.md` and `runbook.md` under `docs/ops/`. Nothin
 - It is a history, never a source of state. When it disagrees with git or a `pm-exec`, they win.
 
 ## Handoff
-At each sprint boundary, after the demo, rotate the PM thread: write `docs/handoff.md` from
-`<plugin>/templates/handoff.md.template`, commit it, and tell the user to continue in a new
-thread with `/bstack:resume`. Long threads lose rules to compaction; a fresh one reads them again.
+At each sprint boundary but the last, after the demo, rotate the PM thread: write
+`docs/handoff.md` from `<plugin>/templates/handoff.md.template`, commit it, and tell the user to
+continue in a new thread with `/bstack:resume`. Long threads lose rules to compaction; a fresh
+one reads them again. With `Between sprints: autonomous` nobody is there to start one: write the
+handoff and carry on in this thread. After the last sprint the completion report stands in the
+handoff's place (`retro.md` `## 5`).
 Under an overseer, say `SPRINT <n> DONE <commit>`: it starts the new thread when it accepts the
 sprint (`planning.md` `## 4`).
 

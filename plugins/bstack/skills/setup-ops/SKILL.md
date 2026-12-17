@@ -53,13 +53,20 @@ charter already answers.
      never invent one.
    Replace every template comment. Then check what the guard will read:
    `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ops-guard.sh" --list docs/ops/charter.md` prints one
-   pattern a line, and must print every one you wrote. Test each printed pattern against the
-   command it is meant to stop and against one it must let through:
-   `grep -Eq -e '<pattern>' <<<'<command>'`.
-6. Show the user both files. The charter is theirs: commit only on their "approved", typed in a
-   plain message (a question dialog's answer names no sender and is never it), and only these
-   two: `git add docs/ops/charter.md docs/ops/runbook.md`, then
-   `git commit -m "ops: charter and runbook" -- docs/ops/charter.md docs/ops/runbook.md`. From that
+   pattern a line, and must print every one you wrote. Test each printed pattern without
+   running anything: put the command it is meant to stop and one it must let through, one a
+   line, into a file under `tmp/` with the Write tool, and
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/ops-guard.sh" --try <that file> docs/ops/charter.md`
+   prints `refused` or `allowed` for each. Then delete the file.
+6. Show the user both files. Where the repository has an `AGENTS.md`, show with them the diff
+   that brings its `## Never` to hold the charter's lines, each pattern with its reason, under
+   the sentence `No agent runs a command that matches one of these here; the user does.`: a
+   child on a provider without Claude Code's hooks has only that file to stop it. The charter is
+   theirs: commit only on their "approved", typed in a plain message (a question dialog's
+   answer names no sender and is never it), and only these paths:
+   `git add docs/ops/charter.md docs/ops/runbook.md`, then
+   `git commit -m "ops: charter and runbook" -- docs/ops/charter.md docs/ops/runbook.md`, with
+   `AGENTS.md` beside them in both where you changed it. From that
    commit on, the plugin's ops guard refuses the `## Never` commands in every Claude Code
    session here, and any commit of an agent's that takes a line out of `## Never`.
 7. With rounds on a schedule, and no task in `list_scheduled_tasks` with prompt
@@ -71,4 +78,5 @@ charter already answers.
    repo's overseer finds it by that title. Never bind the rounds to this thread or rename it:
    it may be the PM's.
 8. Tell the user what you wrote, which recipes are `unconfirmed`, that the first round runs
-   now in `OPS <repo>`, and that `/bstack:operator` is how they work with the product from here.
+   now in `OPS <repo>` where rounds are on a schedule, and that `/bstack:operator` is how they
+   work with the product from here.

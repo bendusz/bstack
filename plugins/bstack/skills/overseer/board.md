@@ -45,15 +45,15 @@ its absolute path. Rule 8 of the overseer's skill says when a `status` meeting i
 The turn the chair's completion wakes closes the meeting, or the next check that finds
 `meeting open` in a watch line: `task_status` with the `taskId` there gives the chair's return.
 `waiting: round <n>` is not a return; leave the meeting open.
-- **A verdict** begins `Board:`, with a score, a position, or `Board: no score` with the
-  recommendations there are. Send it to the PM as the chair wrote it:
+- **A verdict** begins `Board:`, with a score, a position, `Board: no majority`, or
+  `Board: no score` with the recommendations there are. Send it to the PM as the chair wrote it:
   `bstack overseer: board verdict: <the chair's return>`, and after it
   `The minutes are at docs/board/<stamp>-<mode>.md, uncommitted: log the chair's Log: line and commit both as docs(board): <mode> <stamp>. Merge again.`
   A recommendation marked `Decides: PM` stays inside the plan, so adopting it adds nothing the
   user did not ask for: tell the PM to adopt it with a `decided:` (rule 6), or say why not. One marked `Decides: user` changes the scope, the
   architecture or the plan. That is a change of direction and the user's alone: list it under
   `Needs you` as the chair wrote it (rule 5), and neither you nor the PM acts on it meanwhile.
-  The PM carries on with the plan as signed off. Write `board <n>/10` and `meeting none` in
+  The PM carries on with the plan as signed off. Write `board <n>/10`, or `board none` where it gave no score, and `meeting none` in
   the watch line and log `board <repo>: <score>, <n> min`, from the time it opened to the
   chair's return. An `ask` on a plan is then one input to your sign-off (rule 3).
 - **No verdict.** The chair failed, returned `Board: failed` or anything else, or is still

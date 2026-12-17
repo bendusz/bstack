@@ -57,10 +57,13 @@ Write `docs/retros/sprint-<n>.md` from `<plugin>/templates/retro.md.template`; i
 from `docs/ledger.md`.
 Commit it with any accepted `AGENTS.md` change as `chore(retro): sprint <n>`, `docs/log.md`
 staged, and log the outcome. Show the user the record, led by `## Demo`, then write the handoff
-(`state.md` `## Handoff`) and decompose the next sprint (`planning.md`). Under an overseer the
+(`state.md` `## Handoff`). With `Between sprints: pause` you stop there, and the thread that
+resumes from the handoff decomposes the next sprint (`planning.md`); with `autonomous` you
+decompose it now. Under an overseer the
 record goes to it, not the user: write the handoff and say `SPRINT <n> DONE <commit>`
-(`planning.md` `## 4`). After the last sprint, write `docs/completion-report.md` from
-`<plugin>/templates/completion-report.md.template` instead, never while a
+(`planning.md` `## 4`). After the last sprint there is no next one to hand off: write
+`docs/completion-report.md` from
+`<plugin>/templates/completion-report.md.template` in the handoff's place, never while a
 cross-story `block` or `major` is open: each is merged as a fix or has the user's logged ruling.
 
 <!-- Check before rule is adapted from Matt Pocock's skills (mattpocock/skills, MIT). -->

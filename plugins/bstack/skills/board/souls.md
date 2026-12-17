@@ -96,7 +96,8 @@ Write one file, the minutes. Edit and commit nothing else. Never open or copy a 
   ## Statements
   <each seat's final statement, verbatim, under its seat name>
   ```
-  In `ask` mode the Verdict line is `Board: <the majority position>`, then each seat's position.
+  In `ask` mode the Verdict line is `Board: <the majority position>`, or `Board: no majority`
+  where no position has more than half the seats, then each seat's position.
   With no board score it is `Board: no score`, then the scores there are and why.
 - **Returns.** Only when the meeting is over, at most 20 lines, starting with the Verdict line:
   the `Board:` line and its two sentences; the recommendations, one line each with `Backed by`
@@ -105,7 +106,7 @@ Write one file, the minutes. Edit and commit nothing else. Never open or copy a 
   `Log: board <mode> <n>/10 (<finals>): <top recommendation>`, or the position in `ask` mode.
   The text after `Log: ` is one line of at most 150 characters, which `log.sh` enforces:
   `board status 7/10 (7,8,7,6): cap the chair's log line`. Shorten the recommendation to fit;
-  never drop the score.
+  never drop the score, and write `no score` in its place where the board has none.
 
 ## Stakes
 What each seat looks from. A seat's line, after its name, is its `<stake>` in the member soul and

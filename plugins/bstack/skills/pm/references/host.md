@@ -11,7 +11,8 @@ Call it again only after a dispatch error or a provider change the user names.
 T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__` prefix on each.
 - Children: `orchestrator_capabilities`, `delegate_task`, `task_status` (a finished child's
   result), `task_cancel` (stop a child you no longer need)
-- Threads: `t3_thread_send`, `t3_thread_read`, `t3_pending_request`
+- Threads: `t3_thread_send`, `t3_thread_read`, `t3_pending_request`; `t3_thread_list` and
+  `t3_project_list` to check who sent a message (`planning.md` `## 4`)
 - The user and the clock: `request_secret`, `schedule_task`; `## Notify` reaches a user who is
   away
 - PR mode: `link_pull_request`, `watch_pull_request`, `unwatch_pull_request`
@@ -119,7 +120,7 @@ local merges, because your commits could never fast-forward onto a squashed or r
     origin/<integration branch>` fails): stop. The histories have diverged and `git branch -d`
     will refuse. Show the user both and ask how to reconcile; never force.
   - Closed unmerged: no cleanup. Keep the worktree and branches, set the story `blocked`, escalate.
-- **Sprint end.** The last `merged` marks, the retro and the completion report are still local.
+- **Sprint boundary.** The last `merged` marks, the retro and the completion report are still local.
   Ask the user: push the integration branch, or open one `pm/state-sprint-<n>` PR for them.
 - Never push without the user's request.
 

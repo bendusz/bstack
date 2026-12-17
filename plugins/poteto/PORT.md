@@ -42,6 +42,9 @@ current.
    under Claude Code the Skill tool then refuses a skill another skill asks for. Where a bundled
    skill runs another, one sentence after the call tells the model to read that skill's `SKILL.md`
    in the folder beside it and follow it.
+8. **The deliberate break.** Upstream's two formal-verification skills forbid editing product
+   code and then have the agent break the code to prove the check can fail. One added sentence
+   in each puts that break in a scratch worktree, so the user's checkout is never changed.
 
 ## Patches by skill
 
@@ -60,13 +63,16 @@ they are gone here too.
 | `ketchup` | `SKILL.md` | 5, 6 | `/poteto:ketchup` in the description and body; the `/bro` link text became `/poteto:bro`; both `/visualize` mentions. |
 | `create-verification-skill` | `SKILL.md` | 4, 6 | Output path `.claude/skills/verify-<app>/`; `/poteto:create-verification-skill` in the description; `/poteto:maintain-verification-skill` in step 5. |
 | `maintain-verification-skill` | `SKILL.md` | 4, 6 | Target path `.claude/skills/verify-*/`; `/poteto:maintain-verification-skill` in the description; `/poteto:create-verification-skill` in the intro and step 0. |
-| `create-formal-verification-skill` | `SKILL.md` | 6, prose | `/poteto:create-formal-verification-skill` in the description; `/poteto:maintain-formal-verification-skill` in the hand-off. The TLA+ paragraph told the generated skill to read results with `/statechart`. It now says so only when upstream's `statechart` skill is installed, says that skill is not bundled, and carries no link to it. |
-| `maintain-formal-verification-skill` | `SKILL.md` | 6 | `/poteto:maintain-formal-verification-skill` in the description; `/poteto:create-formal-verification-skill` in the intro and step 1. |
+| `create-formal-verification-skill` | `SKILL.md` | 6, 8, prose | `/poteto:create-formal-verification-skill` in the description; `/poteto:maintain-formal-verification-skill` in the hand-off. The TLA+ paragraph told the generated skill to read results with `/statechart`. It now says so only when upstream's `statechart` skill is installed, says that skill is not bundled, and carries no link to it. |
+| `maintain-formal-verification-skill` | `SKILL.md` | 6, 8 | `/poteto:maintain-formal-verification-skill` in the description; `/poteto:create-formal-verification-skill` in the intro and step 1. |
 | `technical-writing`, `in-your-own-words`, `sharpen`, `reframe` | `SKILL.md` | 6 | Description only. |
 | `benchmark-checklist` | `SKILL.md` | prose | Names two upstream `poteto-mode` playbooks (Perf issue, Hillclimb). One added sentence under "Other perf material" says they are upstream-only. |
 | `unslop` | `SKILL.md` | deviation | The port drops `disable-model-invocation: true` so `unslop` keeps auto-loading, because `technical-writing`, `teach`, and `blast-radius` tell the model to apply it. Description and body are upstream's. |
 | `teach` | `SKILL.md` | 7 | The sentence of class 7 after "Those are real skill invocations", for `how` and `why`. |
-| `why`, `blast-radius`, `typescript-best-practices`, `bro`, the 24 `principle-*` | none | none | Byte-identical to upstream. `typescript-best-practices` carries upstream's single-line `paths: ["**/*.ts", "**/*.tsx"]` and `disable-model-invocation: true` as shipped. |
+| `blast-radius` | `SKILL.md` | 7 | The sentence of class 7 in step 6, for `arena`. |
+| `typescript-best-practices` | `SKILL.md` | 7 | The sentence of class 7 after "Apply the **type-system-discipline** principle skill first". It carries upstream's single-line `paths: ["**/*.ts", "**/*.tsx"]` and `disable-model-invocation: true` as shipped. |
+| `principle-explain-the-number` | `SKILL.md` | 7 | The sentence of class 7 after the link to `benchmark-checklist`. |
+| `why`, `bro`, the other 23 `principle-*` | none | none | Byte-identical to upstream. |
 
 Upstream sets `disable-model-invocation: true` on every skill bundled here. The port takes that
 everywhere except `unslop`, so `how`, `why`, and `typescript-best-practices` do not trigger on their

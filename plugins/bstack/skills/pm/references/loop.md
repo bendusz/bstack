@@ -79,9 +79,9 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
    `Review focus:` is not `none`, or the diff touches auth, untrusted input, a hot path or
    module structure. A review counts only when its COMMIT is
    the branch head; otherwise dispatch it again with a letter on the key.
-   - **After a fix round the review is of the round.** BASE is the head the last review
-     covered, `<branch>@<that sha>`, so the reviewer's diff is what the round changed, and PRIOR
-     lists the round's Fix items. The story's first review has read the rest.
+   - **After a fix round the review is of the round.** BASE is the sha of the head the last
+     review covered, so the reviewer's diff is what the round changed, and PRIOR lists the
+     round's Fix items. The story's first review has read the rest.
    - `PASS` from every reviewer: record `review: PASS <head sha>` and verify (step 7).
    - `CONCERNS`: minors only. Fix them in a round if cheap, else note them; record the review
      at the head it covered, then verify. A later code commit needs a new review at the new head;
@@ -201,5 +201,5 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
       blocked one. Never start a later sprint's story early.
     - When every remaining story in the sprint is blocked or depends on one, stop and wait.
 
-**Sprint end.** When every story in the sprint is `merged`, or `blocked` and escalated, load
+**Sprint boundary.** When every story in the sprint is `merged`, or `blocked` and escalated, load
 `retro.md`. A `Size: small` plan ends as `phases.md` `## Size` says instead.

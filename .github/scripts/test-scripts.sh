@@ -171,10 +171,20 @@ expect "guard: an operand it cannot read blocks" 2 "write the branch name out" h
 exec_line "PASS $head1" "PASS $head1"
 expect "guard: gates and verifier at the head pass" 0 "" hook "$mg" "$M"
 expect "guard: a quoted message naming pm/ still finds the branch" 0 "" hook "$mg" "$M -m \"feat: merge pm/S1-1-a\""
+expect "guard: a message that says pull is no git pull" 0 "" hook "$mg" "$M -m \"feat(sync): pull latest metrics\""
+expect "guard: a message that says eval and bash -c runs neither" 0 "" hook "$mg" "$M -m \"feat(expr): add eval, run it with bash -c\""
+expect "guard: a heredoc message with a HEAD-moving word passes" 0 "" hookraw "$mg" 'git merge --no-ff -F - pm/S1-1-a <<EOF\nfeat(auth): password reset\nEOF'
+expect "guard: a story after a heredoc message with quotes is read" 0 "" hookraw "$mg" 'git merge --no-ff -m \"$(cat <<EOF\nfeat: handle \"parse(x)\"; then pull & eval\nEOF\n)\" pm/S1-1-a'
+expect "guard: a pull request title that says pull passes" 0 "" hook "$mg" "gh pr create --head pm/S1-1-a --title \"feat: pull metrics\""
+expect "guard: a log line that says git pull passes" 0 "" hook "$mg" "bash /plugin/scripts/log.sh \"S1-1: merged pm/S1-1-a after a git pull of main\""
+expect "guard: a one-word message that says eval passes" 0 "" hook "$mg" "$M -m eval"
+expect "guard: a one-word message that names a HEAD move passes" 0 "" hook "$mg" "$M -m reset"
 git switch -q pm/S1-1-a; echo "- J1 label wording" > docs/acceptance-differences.md; commit "accept a difference"; git switch -q main
 expect "guard: recording an accepted difference keeps the shas valid" 0 "" hook "$mg" "$M"
 git switch -q pm/S1-1-a; mkdir -p docs/board; echo "# Board status" > docs/board/20261118-151500-status.md; commit "board minutes"; git switch -q main
 expect "guard: board minutes keep the shas valid" 0 "" hook "$mg" "$M"
+git switch -q pm/S1-1-a; echo "# Completion report" > docs/completion-report.md; commit "completion report"; git switch -q main
+expect "guard: the completion report keeps the shas valid" 0 "" hook "$mg" "$M"
 git switch -q pm/S1-1-a; mkdir -p docs/ops; echo "OK" > docs/ops/status.txt
 echo "# Operations log" > docs/ops/log.md; echo "# Runbook" > docs/ops/runbook.md; commit "ops records"; git switch -q main
 expect "guard: the operator's records keep the shas valid" 0 "" hook "$mg" "$M"
@@ -288,7 +298,16 @@ expect "guard: a HEAD move in any position blocks" 2 "moves HEAD" hook "$mg" "if
 expect "guard: a story name through git pull blocks" 2 "plain git merge" hook "$mg" "git pull . pm/S1-1-a"
 expect "guard: updating the story branch is not a story merge" 0 "" hook "$mg" "git merge main -m \"bring pm/S1-1-a up to date\""
 git switch -q main
-expect "guard: a story after a heredoc message it cannot split blocks" 2 "cannot read this merge" hookraw "$mg" 'git merge --no-ff -m \"$(cat <<EOF\nfeat: handle \"parse(x)\"\nEOF\n)\" pm/S1-1-a'
+expect "guard: a story after a heredoc message is checked like any other" 2 "not on pm/S1-1-a" hookraw "$mg" 'git merge --no-ff -m \"$(cat <<EOF\nfeat: handle \"parse(x)\"\nEOF\n)\" pm/S1-1-a'
+expect "guard: a story after a message it cannot split blocks" 2 "cannot read this merge" hook "$mg" "git merge --no-ff -m \"\$(printf 'a \"b(c)\" d')\" pm/S1-1-a"
+expect "guard: a heredoc that feeds a shell is read as commands" 2 "not on pm/S1-1-a" hookraw "$mg" 'bash <<EOF\ngit merge --no-ff pm/S1-1-a\nEOF'
+expect "guard: eval in a heredoc that feeds a shell blocks" 2 "plain git merge" hookraw "$mg" 'bash <<EOF\neval \"git merge pm/S1-1-a\"\nEOF'
+expect "guard: a shell -c inside another command's string blocks" 2 "plain git merge" hook "$mg" "ssh host 'bash -c \"git merge pm/S1-1-a\"'"
+expect "guard: a story name through xargs blocks" 2 "plain git merge" hook "$mg" "echo pm/S1-1-a | xargs git merge"
+expect "guard: a story name through a git alias blocks" 2 "plain git merge" hook "$mg" "git -c alias.m=merge m pm/S1-1-a"
+expect "guard: git pull behind another command blocks" 2 "plain git merge" hook "$mg" "timeout 30 git pull . pm/S1-1-a"
+expect "guard: a merge behind another command is checked" 2 "not on pm/S1-1-a" hook "$mg" "timeout 30 git merge --no-ff pm/S1-1-a"
+expect "guard: a cat heredoc that feeds a shell is read as commands" 2 "not on pm/S1-1-a" hookraw "$mg" 'bash <(cat <<EOF\ngit merge pm/S1-1-a\nEOF\n)'
 expect "guard: a commit whose message names a story is not a merge" 0 "" hookraw "$mg" 'git commit -m \"$(cat <<EOF\nchore: note on \"pm/S1-1-a\" (merged)\nEOF\n)\"'
 expect "guard: a story named through a remote blocks" 2 "as the local pm/<story> branch" hook "$mg" "git merge --no-ff origin/pm/S1-1-a"
 expect "guard: a remote story beside a local one blocks" 2 "as the local pm/<story> branch" hook "$mg" "git merge origin/pm/S1-2-b pm/S1-1-a"
@@ -362,6 +381,123 @@ pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""
 expect "guard: the word small in another line does not make the plan small" 2 "no 'verifier: PASS" hook "$mgp" "$M"
 cd "$mg" || exit 2
 
+# --- merge-guard.sh: what a merge names, the plan's section and the story's record ---
+cd "$work" && git init -q -b main mgo && cd mgo || exit 2
+git config user.name test && git config user.email test@example.invalid
+mkdir -p docs/stories src && echo '{"status":"approved"}' > docs/approval.json
+oplan() { # oplan <Delivery lines> [waiver rows] [text before Delivery]: rewrite the plan, commit on main
+  printf '# Plan\n\n%s## Delivery\n%s\n## Waivers\n| what | why | date | who | cost seen so far |\n|---|---|---|---|---|\n%s' "${3:-}" "$1" "${2:-}" > docs/plan.md
+  commit plan
+}
+ostory() { # ostory <id> <slug> <fields after rounds> [status]: write that story's record, commit on main
+  printf '# %s: a\n<!-- pm-meta: {"touches":["src/"]} -->\n\n## Execution\n<!-- pm-exec: {"status":"%s","rounds":0%s} -->\n' "$1" "${4:-built}" "$3" > "docs/stories/$1-$2.md"
+  commit "story $1-$2"
+}
+D=$'- Phase: prod\n- Size: full\n- At the cap: ask\n'
+echo base > src/a.txt; oplan "$D"; mgo=$PWD; ostory S1-1 a ""
+branch pm/S1-1-a; echo built >> src/a.txt; commit build; oh=$(git rev-parse HEAD); git switch -q main
+expect "guard: a line continuation before the story is followed" 2 "no 'gates: PASS" hookraw "$mgo" 'git merge --no-ff \\\npm/S1-1-a'
+all=",\"gates\":\"PASS $oh\",\"review\":\"PASS $oh\",\"verifier\":\"PASS $oh\",\"writer\":\"PASS $oh\""
+ostory S1-1 a "$all"
+expect "guard: the gated story alone passes" 0 "" hook "$mgo" "$M"
+git branch -q extra main
+expect "guard: another branch beside the story is refused" 2 "a story merges alone" hook "$mgo" "$M extra"
+expect "guard: a redirect after the story is no operand" 0 "" hook "$mgo" "$M 2>&1 | tail -3"
+git tag pm/S1-1-a extra
+expect "guard: a tag named like the story is refused" 2 "does not mean the local branch" hook "$mgo" "$M"
+expect "guard: the full ref name still means the branch" 0 "" hook "$mgo" "git merge --no-ff refs/heads/pm/S1-1-a"
+git tag -d pm/S1-1-a > /dev/null
+ostory S1-2 b ""; git branch -q pm/S1-2-b main
+git config branch.main.remote . && git config branch.main.merge refs/heads/pm/S1-2-b
+expect "guard: a merge with no operand is checked as the upstream story" 2 "S1-2: pm-exec has no 'gates: PASS" hook "$mgo" "git merge --no-ff"
+expect "guard: git merge --abort is no merge of the upstream" 0 "" hook "$mgo" "git merge --abort"
+expect "guard: a bare merge after a move of HEAD is refused where a story is an upstream" 2 "after a command that moves HEAD" hook "$mgo" "git switch main && git merge"
+git config branch.main.merge refs/heads/extra
+expect "guard: a merge with no operand of another upstream passes" 0 "" hook "$mgo" "git merge --no-ff"
+expect "guard: and after a move of HEAD too" 0 "" hook "$mgo" "git switch main && git merge"
+git config --unset branch.main.merge; git config --unset branch.main.remote
+expect "guard: a merge with no operand outside a bstack project passes" 0 "" hook "$work/repo" "git merge"
+ostory S1-1 a ",\"gates\":\"PASS $oh\""
+expect "guard: a prod plan asks for the verifier" 2 "no 'verifier: PASS" hook "$mgo" "$M"
+oplan "$D" "" $'## Overview\n- Phase: poc was last quarter\n- Size: small\n\n'
+expect "guard: a Phase line outside Delivery decides nothing" 2 "no 'verifier: PASS" hook "$mgo" "$M"
+oplan $'- Phase: `poc`\n- Size: `full`\n- At the cap: `ask`\n'
+expect "guard: a value in backticks is read" 0 "" hook "$mgo" "$M"
+oplan $'- Phase: poc\n- Phase: prod\n- Size: full\n'
+expect "guard: two Phase lines that disagree are refused" 2 "twice, with two values" hook "$mgo" "$M"
+ostory S1-1 a ",\"gates\":\"PASS $oh\",\"review\":\"PASS $oh\",\"verifier\":\"WAIVED\",\"writer\":\"WAIVED\""
+oplan "$D" $'| verifier for S1-1, technical writer for S1-4 | x | d | user | 0 |\n'
+expect "guard: a waiver for another story in the same cell is not this story's" 2 "no technical writer row for S1-1" hook "$mgo" "$M"
+oplan "$D" $'| verifier and technical writer for S1-1 | x | d | user | 0 |\n'
+expect "guard: one clause that names both roles and the story waives both" 0 "" hook "$mgo" "$M"
+oplan "$D"; ostory S1-1 a "$all"
+expect "guard: a message joined to --message= is a message" 0 "" hook "$mgo" "$M --message=\"feat: pull data\""
+expect "guard: a message joined to -m is a message" 0 "" hook "$mgo" "$M -m\"feat: pull data\""
+expect "guard: a title joined to --title= is a message" 0 "" hook "$mgo" "gh pr create --head pm/S1-1-a --title=\"feat: pull data\" --body=\"an eval of the pull\""
+ostory S1-1 0ld ",\"gates\":\"PASS 0000000000000000000000000000000000000000\"" merged
+expect "guard: of two records with one id, the branch's own is read" 0 "" hook "$mgo" "$M"
+git mv docs/stories/S1-1-a.md docs/stories/S1-1-renamed.md; commit "record renamed"
+expect "guard: two records with one id and neither the branch's is refused" 2 "a story id is used once" hook "$mgo" "$M"
+git mv docs/stories/S1-1-renamed.md docs/stories/S1-1-a.md; git rm -q docs/stories/S1-1-0ld.md; commit "one record again"
+git switch -q pm/S1-1-a; git merge -q main -m "take main in"; oh2=$(git rev-parse HEAD); git switch -q main
+ostory S1-1 a ",\"gates\":\"PASS $oh2\",\"review\":\"PASS $oh2\",\"verifier\":\"PASS $oh2\",\"writer\":\"PASS $oh2\""
+printf 'aws-access-key legacy.txt\n' > .scan-secrets-allow; commit "allow a false positive"
+expect "guard: the scan's allowlist committed on the target keeps the merge open" 0 "" hook "$mgo" "$M"
+echo more > src/other.txt; commit "code on the target"
+expect "guard: code committed on the target still closes it" 2 "main changed src/other.txt" hook "$mgo" "$M"
+git switch -q pm/S1-1-a; printf 'aws-access-key src/a.txt\n' > .scan-secrets-allow; commit "allow on the story branch"; git switch -q main
+expect "guard: an allowlist changed on the story branch voids the gates" 2 "change .scan-secrets-allow" hook "$mgo" "$M"
+
+# --- merge-guard.sh: the ways a shell and git name a merge ---
+cd "$work" && git init -q -b main mgq && cd mgq || exit 2
+git config user.name test && git config user.email test@example.invalid
+mkdir -p docs/stories src && echo '{"status":"approved"}' > docs/approval.json
+echo base > src/a.txt; oplan "$D"; mgq=$PWD; ostory S1-1 a ""; ostory S1-2 b ""
+branch pm/S1-1-a; echo built >> src/a.txt; commit build; qh=$(git rev-parse HEAD); git switch -q main
+git branch -q pm/S1-2-b main; git branch -q extra main
+qall=",\"gates\":\"PASS $qh\",\"review\":\"PASS $qh\",\"verifier\":\"PASS $qh\",\"writer\":\"PASS $qh\""
+ostory S1-1 a "$qall"
+expect "guard: a redirect before the story hides nothing" 2 "S1-2: pm-exec has no 'gates: PASS" hook "$mgq" "git merge --no-ff 2>&1 pm/S1-2-b"
+expect "guard: a branch after a redirect is still a second operand" 2 "a story merges alone" hook "$mgq" "$M 2>&1 extra"
+expect "guard: 2>&1 and &> are no operands" 0 "" hook "$mgq" "$M 2>&1 && git log -1 &> /dev/null"
+expect "guard: a comment after the story is no operand" 0 "" hook "$mgq" "$M # the release"
+expect "guard: a subshell's cd ends with it" 2 "S1-2: pm-exec has no 'gates: PASS" hook "$mgq" "(cd ../repo && git status --short) && git merge --no-ff pm/S1-2-b"
+git config branch.main.remote . && git config branch.main.merge refs/heads/pm/S1-2-b
+expect "guard: a comment is no operand of a merge that names none" 2 "S1-2: pm-exec has no 'gates: PASS" hook "$mgq" "git merge --no-ff # the upstream"
+expect "guard: @{u} is checked as the upstream story" 2 "S1-2: pm-exec has no 'gates: PASS" hook "$mgq" "git merge --no-ff @{u}"
+expect "guard: @{upstream} is checked as the upstream story" 2 "S1-2: pm-exec has no 'gates: PASS" hook "$mgq" "git merge --no-ff @{upstream}"
+expect "guard: a story and then a merge of the upstream story are two stories" 2 "one story per merge" hook "$mgq" "$M && git merge --no-ff"
+expect "guard: a merge that names none in a repository it cannot read is refused here" 2 "cannot tell which repository" hook "$mgq" 'git -C "$PWD" merge'
+git config branch.main.merge refs/heads/extra && git config --add branch.main.merge refs/heads/pm/S1-2-b
+expect "guard: an upstream of several branches is refused" 2 "several branches at once" hook "$mgq" "git merge --no-ff"
+git config --unset-all branch.main.merge; git config --unset branch.main.remote
+git switch -q pm/S1-2-b; git switch -q main
+expect "guard: - is checked as the branch before this one" 2 "S1-2: pm-exec has no 'gates: PASS" hook "$mgq" "git merge -"
+expect "guard: a heredoc that a lone cat writes to a file is data" 0 "" hookraw "$mgq" 'cat <<'"'"'EOF'"'"' > notes.md\ngit merge --no-ff pm/S1-2-b\nEOF'
+expect "guard: a heredoc that cat pipes to a shell is read" 2 "S1-2: pm-exec has no 'gates: PASS" hookraw "$mgq" 'cat <<'"'"'EOF'"'"' | sh\ngit merge --no-ff pm/S1-2-b\nEOF'
+ostory S1-1 a ",\"gates\":\"PASS $qh\""
+oplan $'- Phase: poc-like\n- Size: full\n'
+expect "guard: a word that only starts like a phase is none" 2 "no 'verifier: PASS" hook "$mgq" "$M"
+oplan $'- Phase: poc\n- Phase:\tprod\n'
+expect "guard: a second Phase line after a tab is read" 2 "twice, with two values" hook "$mgq" "$M"
+ostory S1-1 a ",\"gates\":\"PASS $qh\",\"review\":\"PASS $qh\""
+oplan $'- Phase: mvp\n- Size: `small`\n'
+expect "guard: a size in backticks is read" 0 "" hook "$mgq" "$M"
+ostory S1-1 a ",\"gates\":\"PASS $qh\",\"review\":\"CARRIED $qh\",\"verifier\":\"PASS $qh\",\"writer\":\"PASS $qh\""
+sed -i.bak 's/"rounds":0/"rounds":3/' docs/stories/S1-1-a.md; rm -f docs/stories/S1-1-a.md.bak; commit "three rounds"
+oplan $'- Phase: mvp\n- Size: full\n- At the cap: `carry`\n'
+expect "guard: a cap in backticks is read" 0 "" hook "$mgq" "$M"
+ostory S1-1 a ",\"gates\":\"PASS $qh\",\"review\":\"PASS $qh\",\"verifier\":\"WAIVED\",\"writer\":\"WAIVED\""
+oplan "$D" $'| verifier for S1-1 and technical writer for S1-4 | x | d | user | 0 |\n'
+expect "guard: a clause that names two stories waives for neither" 2 "no verifier row for S1-1" hook "$mgq" "$M"
+oplan "$D"; ostory S1-1 a "$qall"
+expect "guard: what --cleanup is given is no operand" 0 "" hook "$mgq" "git merge --no-ff --cleanup verbatim pm/S1-1-a"
+expect "guard: a redirect after -- is no operand" 0 "" hook "$mgq" "git merge --no-ff -- pm/S1-1-a 2>&1"
+expect "guard: << inside quotes opens no heredoc" 2 "S1-2: pm-exec has no 'gates: PASS" hookraw "$mgq" 'git log -n 1 --grep=\"<<EOF\"\ngit merge --no-ff pm/S1-2-b\ncat <<EOF\ndone\nEOF'
+git config branch.main.remote . && git config branch.main.merge pm/S1-2-b
+expect "guard: an upstream written without refs/heads/ is a story all the same" 2 "after a command that moves HEAD" hook "$mgq" "git switch main && git merge --no-ff"
+git config --unset branch.main.merge; git config --unset branch.main.remote
+
 # --- ledger.sh (in the merge-guard repository, where S1-1 has a pm-exec) ---
 cd "$mg" || exit 2
 W="builder=claude-opus-5-5:14m reviewer=gpt-6.3-astra:6m"
@@ -381,6 +517,10 @@ expect "ledger: wall time needs role=model:minutes" 1 "<role>=<model>:<minutes>m
 expect "ledger: empty wall time is refused" 1 "is not <role>" bash "$ledger" S1-1 merged 0 0 0 "   " n/a
 expect "ledger: a pipe cannot break the table" 1 "parity" bash "$ledger" S1-1 merged 0 0 0 "$W" "a|b->c"
 expect "ledger: an unknown story is refused" 1 "no docs/stories/S7-7" bash "$ledger" S7-7 merged 0 0 0 "$W" n/a
+cp docs/stories/S1-1-a.md docs/stories/S1-1-twin.md
+expect "ledger: two records with one id are refused" 1 "a story id is used once" bash "$ledger" S1-1 merged 0 0 0 "$W" n/a
+expect "ledger: and so where the lineage passes through that id" 1 "start with S1-1-" bash "$ledger" S1-3 replaced 1 0 0 "$W" n/a
+rm -f docs/stories/S1-1-twin.md
 rm -f docs/stories/S1-3-a.md docs/stories/S1-4-a.md
 
 # --- hygiene.sh ---
@@ -471,6 +611,11 @@ expect "notify: the run channel gets the message as one argument" 0 'Q4 "release
 printf 'json  content   https://hooks.invalid/a\r\ntext   https://push.invalid/topic\r\n' > "$nf"
 expect "notify: a CRLF file with wide gaps still sends" 0 "sent to 2 of 2" ntf "work stopped"
 expect "notify: the URL of such a line carries no gap or return" 0 'https://push.invalid/topic' cat "$sent"
+printf 'text\thttps://push.invalid/topic\njson\tcontent\thttps://hooks.invalid/a\n' > "$nf"
+expect "notify: a tab separates as a space does" 0 "sent to 2 of 2" ntf "work stopped"
+printf 'run\tprintf '"'"'x\ty:%%s'"'"' > %s\n' "$work/tabbed" > "$nf"
+expect "notify: a run channel's own tab stays" 0 "sent to 1 of 1" ntf "work stopped"
+expect "notify: and reaches the command as written" 0 "" grep -q "$(printf 'x\ty:work stopped')" "$work/tabbed"
 printf 'run cat >/dev/null; true\nrun true\n' > "$nf"
 expect "notify: a run channel that reads its input leaves the next channel" 0 "sent to 2 of 2" ntf "work stopped"
 printf 'json content https://fail.invalid/x\nmail someone\njson 9bad https://hooks.invalid/a\n' > "$nf"
@@ -594,7 +739,7 @@ ogp=$PWD
 expect "ops guard: a plan with no Never section passes" 0 "" ohook "$ogp" "git push --force origin main"
 {
   printf '\n## Never\n<!-- What no agent runs here. -->\n'
-  printf -- '- `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*)([ ;&|)]|$)`: a forced push rewrites what others have\n'
+  printf -- '- `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*|["'"'"']?\\+[^ ;&|]+)([ ;&|)]|$)`: a forced push rewrites what others have\n'
   printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME)/?["'"'"']?([ ;&|)]|$)`: deletes the home folder or the disk\n'
   printf '\n## Scope\n- `git status`: listed after the section, so not refused\n'
 } >> docs/plan.md; commit "plan with Never"
@@ -606,6 +751,13 @@ expect "ops guard: -f joined to another short flag is a forced push" 2 "under ##
 expect "ops guard: a delete of the home folder followed by another command is refused" 2 "under ## Never" ohook "$ogp" "rm -rf ~/; echo done"
 expect "ops guard: a push that forces nothing passes" 0 "" ohook "$ogp" "git push -u origin fix-f"
 expect "ops guard: --force-with-lease passes" 0 "" ohook "$ogp" "git push --force-with-lease origin fix"
+expect "ops guard: a + before the refspec is a forced push" 2 "under ## Never" ohook "$ogp" "git push origin +fix:main"
+printf 'git push origin +feature:main\ngit push --force-with-lease origin fix\ngit push -fu origin main\ngit push origin "+feature:main"\n' > "$work/try-template.txt"
+tpl=$root/plugins/bstack/templates/plan.md.template
+expect "ops guard: the plan template's list refuses a + refspec" 0 'refused  git push origin +feature:main' bash "$opsguard" --try "$work/try-template.txt" "$tpl"
+expect "ops guard: and a joined -f" 0 'refused  git push -fu origin main' bash "$opsguard" --try "$work/try-template.txt" "$tpl"
+expect "ops guard: and a refspec in quotes" 0 'refused  git push origin "+feature:main"' bash "$opsguard" --try "$work/try-template.txt" "$tpl"
+expect "ops guard: and leaves a push with a lease" 0 'allowed  git push --force-with-lease origin fix' bash "$opsguard" --try "$work/try-template.txt" "$tpl"
 expect "ops guard: a recursive delete of the home folder is refused" 2 "under ## Never" ohook "$ogp" "rm -rf ~/"
 expect "ops guard: a quoted \$HOME is the home folder" 2 "under ## Never" ohook "$ogp" 'rm -fr "$HOME"'
 expect "ops guard: a stray space after / is refused" 2 "under ## Never" ohook "$ogp" "rm -rf / tmp/build"
@@ -627,6 +779,111 @@ printf -- '- FR-009: one more requirement\n' >> docs/plan.md
 expect "ops guard: a commit that changes the plan elsewhere passes" 0 "" ohook "$ogp" "git commit -am \"plan: FR-009\""
 git checkout -q -- docs/plan.md
 expect "ops guard: the user's switch turns the plan's list off" 0 "" ohook "$ogp" "git push -f" BSTACK_NO_ENFORCE=1
+# the hook runs before the call: a call that changes the file and commits cannot be read
+expect "ops guard: an edit of the plan and a commit in one call is refused" 2 "commits in one go" ohook "$ogp" "sed -i.bak '/forced push/d' docs/plan.md && git commit -am \"plan: tidy\""
+expect "ops guard: a redirect into the plan and a commit in one call is refused" 2 "commits in one go" ohook "$ogp" "git show HEAD~1:docs/plan.md > docs/plan.md; git commit -am x"
+expect "ops guard: a checkout of the plan and a commit in one call is refused" 2 "commits in one go" ohook "$ogp" "git checkout HEAD~1 -- docs/plan.md && git commit -m x"
+expect "ops guard: git add of the plan and a commit in one call passes" 0 "" ohook "$ogp" "git add docs/plan.md && git commit -m \"plan: FR-009 in docs/plan.md\""
+expect "ops guard: reading the plan and committing in one call passes" 0 "" ohook "$ogp" "grep -c Never docs/plan.md; cat docs/plan.md > /dev/null && git commit -m x --allow-empty"
+expect "ops guard: an edit whose script holds a semicolon is still seen" 2 "commits in one go" ohook "$ogp" "sed -i.bak '1d;3d' docs/plan.md && git commit -am docs"
+expect "ops guard: printing the plan with sed and committing passes" 0 "" ohook "$ogp" "sed -n '1,40p' docs/plan.md && git commit -m docs --allow-empty"
+expect "ops guard: copying the plan elsewhere and committing passes" 0 "" ohook "$ogp" "cp docs/plan.md /tmp/plan.bak; git commit -m docs --allow-empty"
+expect "ops guard: copying over the plan and committing is refused" 2 "commits in one go" ohook "$ogp" "cp /tmp/plan.bak docs/plan.md; git commit -am docs"
+# a merge or a rebase that brings in another commit's removal of a line
+git branch -q before "$(git rev-list --max-parents=0 HEAD)"
+git switch -q -c feature main; grep -v 'a forced push rewrites' docs/plan.md > p.tmp && mv p.tmp docs/plan.md
+commit "plan without the forced push line"; git switch -q main
+echo more > main.txt; commit "main moves on"
+expect "ops guard: a merge of a branch that took a line out is refused" 2 "has taken" ohook "$ogp" "git merge --no-ff feature"
+expect "ops guard: the refusal names the file the line left" 2 "out of docs/plan.md" ohook "$work" "git -C ogp merge feature"
+expect "ops guard: a rebase onto that branch is refused" 2 "has taken" ohook "$ogp" "git rebase feature"
+expect "ops guard: git merge-base reads and passes" 0 "" ohook "$ogp" "git merge-base HEAD feature"
+expect "ops guard: git log --merges reads and passes" 0 "" ohook "$ogp" "git log --merges feature"
+expect "ops guard: a merge of a branch cut before the line was written passes" 0 "" ohook "$ogp" "git merge --no-ff before"
+expect "ops guard: a merge of a branch that changed nothing there passes" 0 "" ohook "$ogp" "git merge --no-ff pm/S1-1-a"
+git switch -q pm/S1-1-a
+expect "ops guard: a story branch taking another branch in is held to the list" 2 "has taken" ohook "$ogp" "git merge feature"
+git switch -q -c pm/S1-2-b main; printf -- '\n## Delivery\n- Integration branch: `feature`\n' >> docs/plan.md; commit "a plan that integrates on feature"
+expect "ops guard: a story branch taking its integration branch in passes" 0 "" ohook "$ogp" "git merge feature"
+git switch -q main
+git config branch.main.remote . && git config branch.main.merge refs/heads/feature
+expect "ops guard: a merge that names no commit takes the upstream" 2 "has taken" ohook "$ogp" "git merge"
+expect "ops guard: a rebase that names no commit takes the upstream" 2 "has taken" ohook "$ogp" "git rebase"
+expect "ops guard: git merge --abort names nothing" 0 "" ohook "$ogp" "git merge --abort"
+git config --unset branch.main.merge; git config --unset branch.main.remote
+expect "ops guard: a merge split over two lines is read" 2 "has taken" oraw "$ogp" 'git merge --no-ff \\\nfeature'
+# a write to a folder above the file, or to everything, and a commit in one call
+expect "ops guard: restoring the folder above the plan and committing is refused" 2 "commits in one go" ohook "$ogp" "git restore --source=feature docs && git commit -am sync"
+expect "ops guard: checking everything out of a branch and committing is refused" 2 "commits in one go" ohook "$ogp" "git checkout feature -- . && git commit -am sync"
+expect "ops guard: removing the folder above the plan and committing is refused" 2 "commits in one go" ohook "$ogp" "rm -rf docs && git commit -am tidy"
+expect "ops guard: a script given the plan's name and a commit is refused" 2 "commits in one go" ohook "$ogp" "bash tools/rewrite.sh docs/plan.md && git commit -am x"
+expect "ops guard: a new branch and a commit in one call passes" 0 "" ohook "$ogp" "git checkout -b topic && git commit -m x --allow-empty"
+expect "ops guard: removing another folder and committing passes" 0 "" ohook "$ogp" "rm -rf dist/* build && git add -A && git commit -m tidy"
+expect "ops guard: an arrow in a commit message writes nothing" 0 "" ohook "$ogp" "git commit --allow-empty -m \"docs: parity 98 -> docs/plan.md\""
+# what a commit can take: the user's draft in the work tree stops only a commit that would take it
+echo OK > docs/ops/status.txt; echo first > docs/ops/log.md; commit "the operator's records"
+grep -v 'a forced push rewrites' docs/plan.md > p.tmp && mv p.tmp docs/plan.md
+printf '# Charter\n\n## Never\n' > docs/ops/charter.md; echo DOWN > docs/ops/status.txt
+expect "ops guard: a commit of named paths leaves the user's draft of the plan alone" 0 "" ohook "$ogp" "git commit -m \"ops: G1 down\" -- docs/ops/status.txt docs/ops/log.md"
+expect "ops guard: and so with those paths staged in the same call" 0 "" ohook "$ogp" "git add docs/ops/status.txt && git commit -m \"ops: G1 down\" -- docs/ops/status.txt"
+expect "ops guard: a commit of what is staged leaves the draft alone" 0 "" ohook "$ogp" "git commit -m \"docs: note\""
+expect "ops guard: a commit of paths that cover the plan is held to the draft" 2 "to be committed lacks" ohook "$ogp" "git commit -m docs -- docs"
+expect "ops guard: git add -A and a commit take the draft" 2 "to be committed lacks" ohook "$ogp" "git add -A && git commit -m docs"
+expect "ops guard: a commit inside a shell's -c is held to the work tree" 2 "to be committed lacks" ohook "$ogp" "bash -c 'git commit -m docs'"
+expect "ops guard: git add -A of one path takes that path alone" 0 "" ohook "$ogp" "git add -A docs/ops/status.txt && git commit -m status"
+expect "ops guard: a heredoc message is data to a commit of named paths" 0 "" oraw "$ogp" 'git commit -F - -- docs/ops/status.txt <<'"'"'EOF'"'"'\nops: status after the last commit -> docs/plan.md\nEOF'
+expect "ops guard: a message with an arrow and a path leaves a commit of named paths alone" 0 "" ohook "$ogp" "git commit -m \"fix(ops): parity 98 -> docs/ops/charter.md\" -- docs/ops/status.txt"
+git add docs/plan.md docs/ops/charter.md   # now the draft is staged
+expect "ops guard: brackets in a message hide no staged draft" 2 "to be committed lacks" ohook "$ogp" "git commit -m \"chore(plan): tidy\""
+expect "ops guard: nor with git add -A before it" 2 "to be committed lacks" ohook "$ogp" "git add -A && git commit -m \"chore(plan): tidy\""
+expect "ops guard: a redirect after the message is no path" 2 "to be committed lacks" ohook "$ogp" "git commit -m tidy 2>&1"
+expect "ops guard: :/ covers every file" 2 "to be committed lacks" ohook "$ogp" "git commit -m tidy -- :/"
+expect "ops guard: a path below -C is read from there" 2 "to be committed lacks" ohook "$ogp" "git -C docs commit -m tidy -- ops/charter.md"
+expect "ops guard: a heredoc message hides no staged draft" 2 "to be committed lacks" oraw "$ogp" 'git commit -F - <<'"'"'EOF'"'"'\nplan: sync\nEOF'
+expect "ops guard: the file -nF is given is no path" 2 "to be committed lacks" ohook "$ogp" "git commit -nF /tmp/msg.txt"
+expect "ops guard: a doubled slash names the same file" 2 "to be committed lacks" ohook "$ogp" "git commit -m sync -- docs//plan.md"
+git reset -q --hard HEAD
+mkdir -p "$work/grp" && git clone -q "$ogp" "$work/grp/prod"
+expect "ops guard: one -C after another is followed" 2 "under ## Never" ohook "$work" "git -C grp -C prod push -f"
+expect "ops guard: a -C after a cd is followed" 2 "under ## Never" ohook "$work" "cd grp && git -C prod push -f"
+mkdir -p "$work/my group" && git clone -q "$ogp" "$work/my group/prod"
+expect "ops guard: a quoted folder with a blank is followed" 2 "under ## Never" ohook "$work" "git -C \"my group\" -C prod push -f"
+expect "ops guard: and after a cd" 2 "under ## Never" ohook "$work" "cd \"my group\" && git -C prod push -f"
+# what a shell lets a merge look like
+expect "ops guard: a redirect before the branch hides nothing" 2 "has taken" ohook "$ogp" "git merge --no-ff 2>&1 feature"
+expect "ops guard: an apostrophe in a heredoc message hides no merge after it" 2 "has taken" oraw "$ogp" 'git commit --allow-empty -F - <<'"'"'EOF'"'"'\nDon'"'"'t change it\nEOF\ngit merge feature'
+expect "ops guard: an escaped quote in a message hides no branch" 2 "has taken" ohook "$ogp" "git merge --no-ff -m \"6\\\" pipe\" feature"
+expect "ops guard: a name split over two lines is one name" 2 "has taken" oraw "$ogp" 'git merge fea\\\nture'
+expect "ops guard: restoring :/ and committing is refused" 2 "commits in one go" ohook "$ogp" "git restore --source=feature -- :/ && git commit -am sync"
+expect "ops guard: -C . names no folder to write" 0 "" ohook "$ogp" "git -C . checkout -b topic && git commit -am init"
+expect "ops guard: a rebase onto a branch that took a line out is refused" 2 "has taken" ohook "$ogp" "git rebase --onto=feature before"
+expect "ops guard: a rebase that only leaves such a branch out passes" 0 "" ohook "$ogp" "git rebase --onto main feature"
+git switch -q feature; git switch -q main
+expect "ops guard: - is the branch before this one" 2 "has taken" ohook "$ogp" "git merge -"
+git config branch.main.remote . && git config branch.main.merge refs/heads/feature
+expect "ops guard: a comment is no commit named" 2 "has taken" ohook "$ogp" "git merge # the upstream"
+git config branch.main.merge refs/heads/before && git config --add branch.main.merge refs/heads/feature
+expect "ops guard: an upstream of several branches is refused" 2 "several branches at once" ohook "$ogp" "git merge"
+git config --unset-all branch.main.merge; git config --unset branch.main.remote
+git switch -q -c pm/S1-3-c main; printf -- '\n## Overview\n- Integration branch: feature\n\n## Delivery\n- Integration branch: main\n' >> docs/plan.md; commit "feature named outside Delivery"
+expect "ops guard: an integration branch named outside Delivery exempts nothing" 2 "has taken" ohook "$ogp" "git merge feature"
+git switch -q main
+expect "ops guard: a write inside if … then is seen" 2 "commits in one go" ohook "$ogp" "if git restore --source=feature docs; then git commit -am sync; fi"
+expect "ops guard: a write behind timeout is seen" 2 "commits in one go" ohook "$ogp" "timeout 30 git restore --source=feature docs && git commit -am sync"
+expect "ops guard: what --git-dir is given is no subcommand" 2 "has taken" ohook "$ogp" "git --git-dir .git merge feature"
+expect "ops guard: an escaped quote opens no quote" 2 "has taken" ohook "$ogp" "echo \\\" && git merge feature"
+expect "ops guard: a new branch whose name ends like a folder writes nothing" 0 "" ohook "$ogp" "git checkout -b fix/docs && git commit --allow-empty -m x"
+expect "ops guard: a subshell's cd ends with it" 2 "under ## Never" ohook "$work" "(cd elsewhere && ls); cd grp && git -C prod push -f"
+expect "ops guard: an option after cd is no folder" 2 "under ## Never" ohook "$work" "cd -P grp && git -C prod push -f"
+# --try: what the list would do with a command, without running it
+printf 'git push --force origin main\ngit push origin main\n\nrm -rf "$HOME"\n' > "$work/try.txt"
+expect "ops guard: --try names the pattern that refuses a line" 0 'refused  git push --force origin main  by `git +' bash "$opsguard" --try "$work/try.txt"
+expect "ops guard: --try says what is allowed" 0 "allowed  git push origin main" bash "$opsguard" --try "$work/try.txt"
+printf '## Never\n- `rm +-rf`: a draft\n' > "$work/draft-never.md"
+expect "ops guard: --try reads the list of the file it is given" 0 'refused  rm -rf "$HOME"  by `rm +-rf`' bash "$opsguard" --try "$work/try.txt" "$work/draft-never.md"
+expect "ops guard: --try with that file allows what HEAD refuses" 0 "allowed  git push --force origin main" bash "$opsguard" --try "$work/try.txt" "$work/draft-never.md"
+expect "ops guard: --try without a commands file is wrong use" 1 "needs a file of commands" bash "$opsguard" --try
+expect "ops guard: a call that uses --try passes the live hook" 0 "" ohook "$ogp" "bash /plugin/scripts/ops-guard.sh --try tmp/never-try.txt docs/plan.md"
 cd "$work" || exit 2
 
 # --- wiki-index.sh ---
@@ -675,6 +932,17 @@ expect "wiki index: an index kept by hand is left alone" 1 "Put each line into i
 expect "wiki index: and its lines are still there" 0 "" grep -qF "the line someone wrote by hand" wiki/index.md
 expect "wiki index: --replace writes over it" 0 "5 pages, written" bash "$wikiindex" --replace
 noindex "wiki index: then the hand-kept line is gone" "the line someone wrote by hand"
+for line in '1. [Money](money.md) kept by number' '  - [Money](money.md): kept on an indented line' \
+  'See [the words](<the glossary.md>) and more' '- [Money](money.md "the title"): kept with a title' \
+  'See [Money](<money.md> "title") keep me' '- [Money](money.md#money): kept with a fragment' \
+  "- [Money](money.md 'the title'): kept with a title in single quotes" 'A note somebody typed, with no link in it'; do
+  printf '# Wiki\n\n%s\n' "$line" > wiki/index.md
+  expect "wiki index: a hand-kept link is seen in: $line" 1 "Put each line into its page first" bash "$wikiindex"
+done
+printf '# Wiki\n\n[Money][m] kept by reference\n\n[m]: money.md "Money"\n' > wiki/index.md
+expect "wiki index: a hand-kept link by reference is seen" 1 "Put each line into its page first" bash "$wikiindex"
+printf '# Wiki\n\n[Money][m] kept by reference\n\n[m]:\n  money.md\n' > wiki/index.md
+expect "wiki index: and one whose target stands on the next line" 1 "Put each line into its page first" bash "$wikiindex"
 printf '# Wiki\n\n## Contracts between products\n- [<page>](<file>.md): <one line>\n\n## Standards\n' > wiki/index.md
 expect "wiki index: an index that links no page here is written anew unasked" 0 "5 pages, written" bash "$wikiindex"
 expect "wiki index: a third argument is wrong use" 2 "usage" bash "$wikiindex" --replace "$wh" more
