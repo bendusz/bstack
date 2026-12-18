@@ -94,8 +94,9 @@ The bstack PR and merge body format came from there.
 
 ## What changed for Claude Code
 
-Six classes of edit, plus one deliberate deviation (`unslop` keeps auto-loading). `PORT.md` lists
-every occurrence by skill.
+Eight classes of edit, plus one deliberate deviation (`unslop` keeps auto-loading). `PORT.md` lists
+every occurrence by skill, and holds the last two classes: a skill that calls another, and the
+deliberate break of the formal-verification skills.
 
 1. Model names. Cursor's slugs became Claude Code's `fable`, `opus` and `sonnet` aliases. Upstream's
    panels hold a Fable, an Opus and a Gemini seat, and the Gemini seat runs on `sonnet` here.

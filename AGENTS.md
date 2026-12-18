@@ -38,7 +38,9 @@ scripts and two hooks.
 - `plugins/bstack/scripts/notify.sh`: sends one line to the channels in the user's own notify
   file, which sits outside every repository. The roles call it when work stops on the user.
 - `plugins/bstack/scripts/ops-guard.sh`, run by the same hook file: refuses a command that the
-  committed `docs/plan.md` or `docs/ops/charter.md` lists under `## Never`.
+  committed `docs/plan.md` or `docs/ops/charter.md` lists under `## Never`, and a commit, merge
+  or rebase that would take a line out of that list. `--list` prints the patterns it enforces
+  and `--try` says what they would do with a file of commands.
 - `plugins/bstack/scripts/wiki-index.sh`: writes a home repo's `wiki/index.md` from the line
   under each page's title, so the overseer keeps the pages and never the index.
 - `plugins/bstack/scripts/ledger.sh` (a row per reviewed story) and `hygiene.sh`

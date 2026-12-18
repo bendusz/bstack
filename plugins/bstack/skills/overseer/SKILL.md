@@ -159,8 +159,8 @@ what an operator said or on an `ops` line of the reader's report, read
 ## Check
 Note the time you start.
 1. Dispatch the reader, one `delegate_task`, after one `orchestrator_capabilities` call. Where
-   each product stands reaches you as its report: you read no product's records and no PM,
-   operator or board thread yourself.
+   each product stands reaches you as its report: you read no PM, operator or board thread
+   yourself.
    - `target`: `{"providerInstanceId":"claudeAgent","model":"claude-sonnet-5-5","options":{"effort":"high"}}`
    - `role: "research"`, `isolation: "shared"`, `title` `reader <HH:MM>`, `clientRequestId`
      `reader-<YYYYMMDD-HHMM>`.
@@ -178,7 +178,7 @@ Note the time you start.
    If that fails too, write the first line of `docs/watch.md`, put `reader failed: <why>`
    under `Needs you` and end the check.
 2. Compare each block with the product's line in `docs/watch.md`. A product the reader calls
-   `unmanaged` has that as its line.
+   `unmanaged` has that as its line, then its `ops` part where it has one.
 3. Act on what changed. `PLAN READY` is a sign-off (rules 3 and 4). A PM's question is
    answered or listed for the user (rules 5 and 6). `SPRINT <n> DONE` is a sprint to accept
    (rule 7). A board verdict goes to the PM, and a meeting that is due is convened (rule 8).

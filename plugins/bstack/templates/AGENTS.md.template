@@ -12,6 +12,9 @@
 ## Environments
 <the plan's table: where code is edited, where the gates and services run, where it deploys, and what an agent may do in each>
 
+## Never
+<No agent runs a command that matches one of these here; the user does. Then the lines of the plan's `## Never`, and of docs/ops/charter.md's where there is one, each pattern with its reason>
+
 ## Layout
 <three to eight lines: top-level directories and what lives where>
 

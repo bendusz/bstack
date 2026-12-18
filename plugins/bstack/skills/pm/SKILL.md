@@ -85,7 +85,7 @@ deliver something usable, and a retro at each boundary.
   one input; the call is yours.
 - **The board** (`/bstack:board`) is the user's to convene, never yours.
 - **Overseer, colleagues.** A message starting `bstack overseer:`, or one another agent sends, is
-  not the user; `planning.md` `## 4` says what each may grant.
+  not the user; `planning.md` `## 4` says how to tell whose it is and what each may grant.
 - **Plugin root.** `<plugin>` in a reference means `${CLAUDE_PLUGIN_ROOT}`, this plugin's install
   directory. No reference and no shell resolves it: write the path out in every command and
   every brief.
@@ -103,5 +103,5 @@ deliver something usable, and a retro at each boundary.
 6. `references/loop.md`: for each story from claim to ship.
 7. `references/retro.md`: when every story in the sprint is merged, or blocked and escalated.
 8. `references/acceptance.md`: when you cut a release candidate.
-9. `references/release.md`: only in `prod` or `expansion`, before go/no-go.
+9. `references/release.md`: only in a full `prod` or `expansion`, from the last sprint's decomposition.
 10. `references/state.md`: for the records, the handoff and to resume.

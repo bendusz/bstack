@@ -12,25 +12,38 @@
 #   - the plan's `- Phase:` line asks for less (references/phases.md): a poc needs the gates
 #     alone, a demo the gates and the review; any other phase, or no line, needs all four,
 #     unless the plan says `- Size: small`, which needs the gates and the review (a small poc
-#     keeps the poc's gates alone);
+#     keeps the poc's gates alone). Those lines count under `## Delivery` only, in backticks or
+#     not, and two that disagree are refused;
 #   - `review: CARRIED <sha>` stands for PASS only where the plan says `- At the cap: carry` and
 #     pm-exec's `rounds` has reached the cap (3, or 1 in a demo or a small plan);
-#   - it is the only story in the call: stories integrate one at a time, each gated on the tip;
-#   - the target branch holds nothing outside PM records that the story branch has not merged;
+#   - it is the only story in the call and the only operand of its merge: stories integrate
+#     one at a time, each gated on the tip, and nothing rides in beside one;
+#   - its name means the local branch and nothing else: a tag of the same name is refused;
+#   - the target branch holds nothing outside PM records and the secret scan's allowlist that
+#     the story branch has not merged;
 #   - docs/gate.txt, the integration gate, is not FAIL, unless pm-meta's tags hold fixes-gate.
 # Refused outright, so the check cannot be misread: a story merge whose operand or repository it
 # cannot read (a variable, a substitution in the branch, `cd` or `-C`), a story branch named
 # through a remote (`origin/pm/…`), a merge whose history git cannot give, a story named after a
-# message built with `$( )` or a heredoc, which the word splitter cannot follow, a story merge after a
-# command that moves HEAD in the same call, and, where a bstack project may be involved, a story
-# name passed through eval, xargs, a shell's -c, `git pull` or a git alias.
+# message the word splitter cannot follow (a quote inside `$( )`), a story merge after a
+# command that moves HEAD in the same call, a story whose record is one of two files with its
+# id, and, where a bstack project may be involved, a story name passed through eval, xargs, a
+# shell's -c, `git pull` or a git alias.
+# A `git merge` with no operand merges the branch's upstream, and is checked as that branch; so
+# are `@{u}` and `-`. An upstream that is several branches at once is refused.
+# A message is data: what -m, --message, --title or --body are given, and the body of a heredoc
+# that feeds `git` itself or a `$(cat <<…)` given to one of those options, decide nothing,
+# whatever words they hold. Any other heredoc may feed a shell and is read as commands.
 # It guards against mistakes, not an adversary with a shell.
 # Exit 0 allows, exit 2 blocks with the reason on stderr. Bash 3.2 compatible.
 # Only the user switches it off, by starting Claude Code with BSTACK_NO_ENFORCE=1.
 set -uo pipefail
 # PM records, and the operator's status, log and runbook, as references/state.md lists them:
 # never a story's code. The charter is not among them: a change to it voids a recorded sha.
-RECORD_RE='^docs/(stories/|evidence/|retros/|board/|ops/(status\.txt|log\.md|runbook\.md)$|(log|ledger|plan|handoff|go-no-go|acceptance-differences)\.md$|(approval|acceptance)\.json$|gate\.txt$)'
+RECORD_RE='^docs/(stories/|evidence/|retros/|board/|ops/(status\.txt|log\.md|runbook\.md)$|(log|ledger|plan|handoff|go-no-go|completion-report|acceptance-differences)\.md$|(approval|acceptance)\.json$|gate\.txt$)'
+# What the target branch may have gained since the story last merged it: PM records, and the
+# secret scan's allowlist, which is committed there to clear a false positive (loop.md step 8).
+TARGET_RE="$RECORD_RE|^\\.scan-secrets-allow\$"
 SEP=$'\x1f'
 
 block() { printf 'bstack merge guard: %s\n' "$1" >&2; exit 2; }
@@ -59,7 +72,95 @@ case $cmd in *BSTACK_NO_ENFORCE*) block "BSTACK_NO_ENFORCE is the user's switch;
 [ "${BSTACK_NO_ENFORCE:-}" = 1 ] && exit 0
 cwd=$(field cwd); [ -n "$cwd" ] || cwd=$PWD
 
-# Split the command into words as the shell would quote them, with SEP between simple commands.
+# Take the body out of every heredoc that is data: one that feeds `git` itself, a `$(cat <<…)`
+# that a message option is given, or a `cat` that stands alone (`cat <<EOF > notes.md`). The
+# delimiter line stays, so the words around it split as before. A body is kept when its heredoc
+# feeds anything else (`bash <(cat <<…)` and `cat <<… | sh` run it), never ends, or is unquoted
+# and holds a substitution. ops-guard.sh reads heredocs the same way.
+messages_out() {
+  awk -v q="'" '
+    function feeds(pre,   i, c, n, w, seg) {
+      seg = pre; fd = ""
+      for (i = length(pre); i > 0; i--) {
+        c = substr(pre, i, 1)
+        if (c == ";" || c == "&" || c == "|" || c == "(" || c == "`") { seg = substr(pre, i + 1); fd = c; break }
+      }
+      n = split(seg, w, /[ \t]+/)
+      for (i = 1; i <= n; i++) {
+        if (w[i] == "" || w[i] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) continue
+        sub(/^.*\//, "", w[i]); return w[i]
+      }
+      return ""
+    }
+    # mask: the line with what stands inside quotes, after a backslash or in a comment turned
+    # into x, so that only a `<<` the shell itself reads starts a heredoc. A `$(` inside double
+    # quotes opens shell text again, and the delimiter after `<<` is kept as written.
+    function mask(line,   i, n, c, o, t, j, d, k, len) {
+      n = length(line); o = ""
+      for (i = 1; i <= n; i++) {
+        c = substr(line, i, 1)
+        if (mq == q) { if (c == q) { mq = ""; o = o c } else o = o "x"; continue }
+        if (c == "\\") { o = o "xx"; i++; continue }
+        if (mq == "\"") {
+          if (c == "\"") { mq = ""; o = o c }
+          else if (c == "$" && substr(line, i + 1, 1) == "(") { stk[++sp] = "\""; mq = ""; o = o "$("; i++ }
+          else o = o "x"
+          continue
+        }
+        if (c == q || c == "\"") { mq = c; o = o c; continue }
+        if (c == "#" && (o == "" || o ~ /[ \t]$/)) break
+        if (c == "(") { stk[++sp] = ""; o = o c; continue }
+        if (c == ")") { if (sp > 0) { mq = stk[sp]; sp-- } o = o c; continue }
+        if (c == "<" && substr(line, i + 1, 1) == "<" && substr(line, i + 2, 1) != "<" && substr(line, i - 1, 1) != "<") {
+          t = substr(line, i); match(t, /^<<-?[ \t]*/); j = RLENGTH
+          d = substr(t, j + 1, 1)
+          if (d == q || d == "\"") { k = index(substr(t, j + 2), d); len = k ? j + 1 + k : length(t) }
+          else { len = j; if (match(substr(t, j + 1), /^\\?[A-Za-z_][A-Za-z0-9_.-]*/)) len = j + RLENGTH }
+          o = o substr(t, 1, len); i += len - 1; continue
+        }
+        o = o c
+      }
+      return o
+    }
+    function flush(   i) {
+      if (!strip[hd] || keep) for (i = 1; i <= nb; i++) print body[i]
+      nb = 0; keep = 0
+    }
+    BEGIN {
+      re = "<<-?[ \t]*(" q "[^" q "]+" q "|\"[^\"]+\"|\\\\?[A-Za-z_][A-Za-z0-9_.-]*)"; hd = 1; tl = 0
+      msg = "(^|[ \t])(-[A-Za-z]*m|--message|--body|--title|--notes)(=|[ \t]+)\"?[$][(][ \t]*cat[ \t]+$"
+      alone = "^[ \t]*(>>?[ \t]*[^ \t;&|<>()]+)?[ \t]*$"
+    }
+    hd <= tl {
+      t = $0; if (dash[hd]) sub(/^\t+/, "", t)
+      if (t == delim[hd]) { flush(); print; hd++; next }
+      body[++nb] = $0
+      if (!quoted[hd] && $0 ~ /\$\(|`/) keep = 1
+      next
+    }
+    {
+      print
+      ml = mask($0); rest = ml; off = 0
+      while (match(rest, re)) {
+        s = RSTART; l = RLENGTH
+        tok = substr(rest, s, l); pre = substr(ml, 1, off + s - 1); after = substr(rest, s + l)
+        if (substr(pre, length(pre), 1) != "<") {
+          d = tok; sub(/^<<-?[ \t]*/, "", d)
+          tl++; dash[tl] = (tok ~ /^<<-/); quoted[tl] = (d ~ /^[\\"\047]/)
+          gsub(/[\\"\047]/, "", d); delim[tl] = d
+          w = feeds(pre)
+          strip[tl] = (w == "git" || (w == "cat" && ((after ~ /^[ \t]*$/ && pre ~ msg) || (fd != "(" && fd != "`" && fd != "|" && after ~ alone))))
+        }
+        off += s + l - 1; rest = after
+      }
+    }
+    END { if (hd <= tl) for (i = 1; i <= nb; i++) print body[i] }'
+}
+case $cmd in *'<<'*) cmd=$(messages_out <<< "$cmd") ;; esac
+
+# Split the command into words as the shell would quote them, with SEP between simple commands,
+# `SEP(` where a subshell or a substitution opens and `SEP)` where it closes. A `#` that opens a
+# word starts a comment, and the `&` of a redirect (`2>&1`, `&>`) separates nothing.
 words=()
 tokenize() {
   local s=$1 n=${#1} i=0 c q='' cur='' have=0
@@ -67,14 +168,19 @@ tokenize() {
     c=${s:i:1}
     if [ -n "$q" ]; then
       if [ "$c" = "$q" ]; then q=''
-      elif [ "$q" = '"' ] && [ "$c" = "\\" ]; then i=$((i + 1)); cur+=${s:i:1}
+      elif [ "$q" = '"' ] && [ "$c" = "\\" ]; then i=$((i + 1)); [ "${s:i:1}" = $'\n' ] || cur+=${s:i:1}
       else cur+=$c; fi
     else
       case $c in
         \'|\") q=$c; have=1 ;;
-        \\) i=$((i + 1)); cur+=${s:i:1}; have=1 ;;
+        \\) i=$((i + 1)); if [ "${s:i:1}" != $'\n' ]; then cur+=${s:i:1}; have=1; fi ;;   # a line continuation joins
         ' '|$'\t') [ "$have" = 1 ] && words+=("$cur"); cur=''; have=0 ;;
-        $'\n'|';'|'&'|'|'|'('|')') [ "$have" = 1 ] && words+=("$cur"); cur=''; have=0; words+=("$SEP") ;;
+        '#') if [ "$have" = 1 ]; then cur+=$c
+             else while [ "$((i + 1))" -lt "$n" ] && [ "${s:i+1:1}" != $'\n' ]; do i=$((i + 1)); done; fi ;;
+        '&') if [ "$have" = 1 ] && [ "${cur:${#cur}-1}" = '>' ] || [ "${s:i+1:1}" = '>' ]; then cur+=$c; have=1
+             else [ "$have" = 1 ] && words+=("$cur"); cur=''; have=0; words+=("$SEP"); fi ;;
+        '('|')') [ "$have" = 1 ] && words+=("$cur"); cur=''; have=0; words+=("$SEP$c") ;;
+        $'\n'|';'|'|') [ "$have" = 1 ] && words+=("$cur"); cur=''; have=0; words+=("$SEP") ;;
         *) cur+=$c; have=1 ;;
       esac
     fi
@@ -91,12 +197,41 @@ resolve() { # resolve <dir> <path>; "?" when either cannot be read (expansions, 
 bstack() { [ "$1" = "?" ] || git -C "$1" cat-file -e HEAD:docs/approval.json 2>/dev/null; }
 
 # For each `git … merge …`: print "<repo dir>\t<operand>" for every operand that names a story
-# branch, or "?<operand>" for one it cannot read.
+# branch, "?<operand>" for one it cannot read, "+<operand>" for any other operand of a merge
+# that names a story, and "=<operand>" for one that names a branch by another way: `@{u}`,
+# `@{-1}` for `-`, and `@{upstream}` for a merge with no operand at all.
+# It also prints "!\tindirect" when a command runs through eval, xargs, a shell's -c, `git pull`
+# or a git alias, and "!\tredirect" when one names git's own repository options. Those are read
+# word by word: a message, and what log.sh or notify.sh are given, is prose and decides neither.
 scan() {
-  local dir=$cwd w k g sub op moved=0
-  local c=()
+  local dir=$cwd w k g sub op moved=0 ind=0 red=0 mv=0 j prose prev nops story ctl sep
+  local c=() extra=() refs=() dirs=() x
   for w in "${words[@]}"; do
-    if [ "$w" != "$SEP" ]; then c+=("$w"); continue; fi
+    case $w in "$SEP"|"$SEP("|"$SEP)") sep=$w ;; *) c+=("$w"); continue ;; esac
+    j=0; prose=0
+    while [ "$j" -lt "${#c[@]}" ]; do
+      case ${c[j]} in log.sh|notify.sh|*/log.sh|*/notify.sh) prose=1 ;; esac
+      j=$((j + 1))
+    done
+    j=0; prev=''
+    while [ "$j" -lt "${#c[@]}" ]; do
+      w=${c[j]}; j=$((j + 1))
+      if [[ $prev =~ ^(-[A-Za-z]*m|--message|--title|--body|--notes)$ ]]; then prev=''; continue; fi   # a message
+      prev=$w
+      if [[ $w =~ ^(-[A-Za-z]*m|--(message|title|body|notes)=) ]]; then continue; fi   # and one joined to its option
+      case $w in
+        eval|xargs|*/xargs|alias.*) ind=1 ;;
+        switch|checkout|reset|rebase|worktree|stash|bisect|update-ref|symbolic-ref) mv=1 ;;
+        sh|bash|zsh|dash|ksh|*/sh|*/bash|*/zsh|*/dash|*/ksh)
+          if [[ ${c[j]:-} =~ ^-[A-Za-z]*c$ ]]; then ind=1; fi ;;
+        --git-dir|--git-dir=*|--work-tree|--work-tree=*|GIT_DIR=*|GIT_WORK_TREE=*) red=1 ;;
+        *[[:space:]]*)   # a quoted payload: read as text, unless it is prose
+          if [ "$prose" = 0 ]; then
+            if [[ $w =~ $indirect ]]; then ind=1; fi
+            if [[ $w =~ $redirect ]]; then red=1; fi
+          fi ;;
+      esac
+    done
     k=0
     while [ "$k" -lt "${#c[@]}" ]; do   # prefixes: keywords, assignments, command, env and the like
       case ${c[k]} in
@@ -105,8 +240,10 @@ scan() {
         *) break ;;
       esac
     done
-    if [ "${c[k]:-}" = cd ] && [ -n "${c[k+1]:-}" ]; then dir=$(resolve "$dir" "${c[k+1]}")
-    elif [ "${c[k]:-}" = git ] || [[ ${c[k]:-} == */git ]]; then
+    if [ "${c[k]:-}" = cd ] && [ -n "${c[k+1]:-}" ]; then dir=$(resolve "$dir" "${c[k+1]}"); c=(); fi
+    # git, wherever it stands: `timeout 30 git …` and `sudo git …` run it all the same
+    while [ "$k" -lt "${#c[@]}" ] && [ "${c[k]}" != git ] && [[ ${c[k]} != */git ]]; do k=$((k + 1)); done
+    if [ "$k" -lt "${#c[@]}" ]; then
       g=$dir; k=$((k + 1))
       while [[ ${c[k]:-} == -* ]]; do
         case ${c[k]} in
@@ -115,37 +252,62 @@ scan() {
           *) k=$((k + 1)) ;;
         esac
       done
-      sub=${c[k]:-}; k=$((k + 1)); op=0
+      sub=${c[k]:-}; k=$((k + 1)); op=0; nops=0; story=0; ctl=0; extra=(); refs=()
       case $sub in switch|checkout|reset|rebase|worktree|stash|bisect|update-ref|symbolic-ref) moved=1 ;; esac
+      [ "$sub" != pull ] || ind=1
       while [ "$sub" = merge ] && [ "$k" -lt "${#c[@]}" ]; do
         w=${c[k]}; k=$((k + 1))
+        case $w in   # a redirect is no operand, before `--` or after it
+          [0-9]\>*|[0-9]\<*|\>*|\<*|\&\>*) if [[ $w == *[\<\>] ]]; then k=$((k + 1)); fi; continue ;;
+        esac
         if [ "$op" = 0 ]; then
           case $w in
             --) op=1; continue ;;
-            -m|-F|-s|-X|--message|--file|--strategy|--strategy-option|--into-name) k=$((k + 1)); continue ;;
+            -m|-F|-s|-X|--message|--file|--strategy|--strategy-option|--into-name|--cleanup) k=$((k + 1)); continue ;;
+            --abort|--continue|--quit) ctl=1; continue ;;
+            -) w='@{-1}' ;;
             -*) continue ;;
-            [0-9]\>*|[0-9]\<*|\>*|\<*) if [[ $w == *[\<\>] ]]; then k=$((k + 1)); fi; continue ;;
           esac
         fi
+        nops=$((nops + 1))
         case $w in
-          *'$'*|*'`'*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved" ;;
-          pm/*|refs/heads/pm/*) printf '%s\t%s\t%s\n' "$g" "${w#refs/heads/}" "$moved" ;;
-          */pm/S[0-9]*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved" ;;   # a remote's copy of a story
+          *'$'*|*'`'*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;
+          pm/*|refs/heads/pm/*) printf '%s\t%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;
+          */pm/S[0-9]*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;   # a remote's copy of a story
+          *'@{'*) refs+=("$w"); extra+=("$w") ;;
+          *) extra+=("$w") ;;
         esac
       done
+      if [ "$story" = 1 ] && [ "${#extra[@]}" -gt 0 ]; then printf '%s\t+%s\t%s\n' "$g" "${extra[0]}" "$moved"; fi
+      if [ "$story" = 0 ] && [ "${#refs[@]}" -gt 0 ]; then
+        for x in "${refs[@]}"; do printf '%s\t=%s\t%s\n' "$g" "$x" "$moved"; done
+      fi
+      if [ "$sub" = merge ] && [ "$nops" = 0 ] && [ "$ctl" = 0 ]; then printf '%s\t=@{upstream}\t%s\n' "$g" "$moved"; fi
     fi
     c=()
+    # a subshell's cd ends with it
+    if [ "$sep" = "$SEP(" ]; then dirs+=("$dir")
+    elif [ "$sep" = "$SEP)" ] && [ "${#dirs[@]}" -gt 0 ]; then
+      dir=${dirs[${#dirs[@]}-1]}; unset "dirs[${#dirs[@]}-1]"
+    fi
   done
+  [ "$ind" = 0 ] || printf '!\tindirect\n'
+  [ "$red" = 0 ] || printf '!\tredirect\n'
+  [ "$mv" = 0 ] || printf '!\tmoved\n'
 }
 tokenize "$cmd"
 indirect='(^|[^A-Za-z0-9_-])(eval|xargs|pull|(sh|bash|zsh|dash|ksh)[[:space:]]+-[A-Za-z]*c)([^A-Za-z0-9_-]|$)|alias\.'
 # Allowed only when the cwd is not a bstack project and nothing in the text, quoted payloads
 # included, could point git elsewhere.
 elsewhere='(^|[^A-Za-z0-9_-])(cd|pushd|-C|--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE)([^A-Za-z0-9_-]|$)'
-if [[ $cmd =~ pm/S[0-9]+-[0-9]+ ]] && [[ $cmd =~ $indirect ]] && { bstack "$cwd" || [[ $cmd =~ $elsewhere ]]; }; then
+# git's own repository options and environment are not followed: refused on a story merge.
+redirect='(^|[^A-Za-z0-9_-])(--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE)([^A-Za-z0-9_-]|$)'
+found=$(scan)
+targets=$(grep -v '^!' <<< "$found" | grep -v "$(printf '\t')=")
+byref=$(grep "$(printf '\t')=" <<< "$found")
+if [[ $cmd =~ pm/S[0-9]+-[0-9]+ ]] && [[ $found == *'!'$'\t'indirect* ]] && { bstack "$cwd" || [[ $cmd =~ $elsewhere ]]; }; then
   block "a story branch named through eval, sh -c, git pull or an alias; merge it with a plain git merge"
 fi
-targets=$(scan)
 if [ -z "$targets" ]; then
   # No operand found. A `git merge` that names a story after a substitution or a heredoc is one
   # the splitter above cannot follow (a quote inside the message ends its word early), so it is
@@ -156,18 +318,52 @@ if [ -z "$targets" ]; then
      && { bstack "$cwd" || [[ $cmd =~ $elsewhere ]]; }; then
     block "cannot read this merge: name the story branch before the message, and give the message with a plain -m or -F <file>"
   fi
-  exit 0
+  [ -n "$byref" ] || exit 0
 fi
-# git's own repository options and environment are not followed: refuse them on a story merge.
-redirect='(^|[^A-Za-z0-9_-])(--git-dir|--work-tree|GIT_DIR|GIT_WORK_TREE)([^A-Za-z0-9_-]|$)'
-if [[ $cmd =~ $redirect ]]; then
+if [[ $found == *'!'$'\t'moved* ]]; then   # a HEAD-moving word anywhere in the call, whatever its position
+  targets=$(printf '%s\n' "$targets" | awk 'BEGIN { FS = OFS = "\t" } NF { $3 = 1; print }')
+  byref=$(printf '%s\n' "$byref" | awk 'BEGIN { FS = OFS = "\t" } NF { $3 = 1; print }')
+fi
+
+# story_of <repo dir> <operand> <1 if HEAD moves first>: the local story branch that an operand
+# given by reference means, as its full ref, or nothing when it is no story.
+story_of() {
+  local g=$1 op=$2 cur ups full
+  if [ "$g" = "?" ]; then
+    bstack "$cwd" && block "cannot tell which repository the merge of '$op' runs in; write the cd or -C path out"
+    return 0
+  fi
+  git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  bstack "$g" || return 0
+  if [ "$3" = 1 ]; then   # HEAD moves first, so what the operand means is not known yet
+    ups=$(git -C "$g" config --get-regexp '^branch\..*\.merge$' 2>/dev/null)
+    if [[ $op == *'@{-'* ]] || grep -qE ' (refs/heads/)?pm/S[0-9]' <<< "$ups"; then
+      block "a merge of '$op' after a command that moves HEAD, where it may mean a story branch; name what you merge"
+    fi
+    return 0
+  fi
+  cur=$(git -C "$g" symbolic-ref --short -q HEAD)
+  case $cur in pm/*) return 0 ;; esac
+  case $op in "@{u}"|"@{upstream}")
+    if [ -n "$cur" ] && [ "$(git -C "$g" config --get-all "branch.$cur.merge" 2>/dev/null | grep -c .)" -gt 1 ]; then
+      block "this merge takes the upstream of $cur, which is several branches at once; name the one branch you merge"
+    fi ;;
+  esac
+  full=$(git -C "$g" rev-parse --symbolic-full-name "$op" 2>/dev/null) || return 0
+  case $full in
+    refs/heads/pm/S[0-9]*) printf '%s' "$full" ;;
+    refs/remotes/*/pm/S[0-9]*) block "this merge takes '$op', which is ${full#refs/remotes/}, a remote's copy of a story; merge the local pm/<story> branch by name" ;;
+  esac
+}
+while IFS=$'\t' read -r gd b mv; do
+  [ -n "$gd" ] || continue
+  r=$(story_of "$gd" "${b#=}" "$mv") || exit 2
+  [ -z "$r" ] || targets=$(printf '%s\n%s\t%s\t%s' "$targets" "$gd" "$r" "$mv" | grep -v '^$')
+done <<< "$byref"
+[ -n "$targets" ] || exit 0
+if [[ $found == *'!'$'\t'redirect* ]]; then
   block "a story merge with --git-dir, --work-tree, GIT_DIR or GIT_WORK_TREE; use cd or -C to name the repository"
 fi
-for w in "${words[@]}"; do   # a HEAD-moving word anywhere in the call, whatever its position
-  case $w in switch|checkout|reset|rebase|worktree|stash|bisect|update-ref|symbolic-ref)
-    targets=$(printf '%s\n' "$targets" | awk 'BEGIN { FS = OFS = "\t" } { $3 = 1; print }') ;;
-  esac
-done
 
 diff_covers() { # diff_covers <label> <sha> <remedy>: as covers, but a clean merge of the base is allowed
   local sha=$2 c p1 p2 t extra revs names
@@ -188,9 +384,14 @@ diff_covers() { # diff_covers <label> <sha> <remedy>: as covers, but a clean mer
 }
 
 waived() { # waived <role word>: the plan's ## Waivers has a row whose `what` names that role and this story
+  # together: a cell that lists several, "verifier for S1-3, writer for S1-4", is read a clause at a
+  # time, and a clause that names two stories waives for neither
   local rows   # captured first: in a pipe, a writer cut short by grep -q would decide the status
   rows=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null | awk '$0 == "## Waivers" { f = 1; next } /^## / { f = 0 } f' \
-    | grep '^|' | awk -F'|' '{ print $2 }' | grep -i "$1")
+    | grep '^|' | awk -F'|' '{
+        n = split($2, c, /[,;]/)
+        for (i = 1; i <= n; i++) { t = c[i]; if (gsub(/S[0-9]+-[0-9]+/, "&", t) <= 1) print c[i] }
+      }' | grep -i "$1")
   grep -qiE "(^|[^0-9A-Za-z-])$id([^0-9]|$)|all stories" <<< "$rows"
 }
 
@@ -208,8 +409,9 @@ covers() { # covers <label> <sha>: a full commit id on the head, and nothing aft
   [ -z "$extra" ] || block "$id: $1 ran at $sha, but later commits on $br change $extra; run it again on $head"
 }
 
-check() { # check <repo dir> <story branch> <1 if an earlier command in the call moves HEAD>
-  g=$1 br=$2
+check() { # check <repo dir> <operand as written> <1 if an earlier command in the call moves HEAD>
+  local asw=$2
+  g=$1 br=${asw#refs/heads/}
   [ "$g" != "?" ] || block "cannot tell which repository the merge of $br runs in; write the cd or -C path out"
   git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || block "$g is not a git repository; check the cd or -C path"
   bstack "$g" || return 0   # not a bstack project
@@ -217,12 +419,22 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   local cur story file meta tags exec gates ver rev wri extra plan phase size cap need rounds capn names
   cur=$(git -C "$g" symbolic-ref --short -q HEAD)
   case $cur in pm/*) return 0 ;; esac   # bringing a story branch up to date is not a story merge
-  case $br in "?"*) block "cannot read the merge operand '${br#?}'; write the branch name out, as the local pm/<story> branch" ;; esac
+  case $br in
+    "?"*) block "cannot read the merge operand '${br#?}'; write the branch name out, as the local pm/<story> branch" ;;
+    "+"*) block "a story merge that also names '${br#+}': a story merges alone, so that what was gated is all that comes in" ;;
+  esac
   head=$(git -C "$g" rev-parse -q --verify "refs/heads/$br^{commit}") || block "no local branch $br"
+  [ "$(git -C "$g" rev-parse -q --verify "$asw^{commit}" 2>/dev/null)" = "$head" ] \
+    || block "'$asw' does not mean the local branch $br here (a tag of the same name?); remove the other, or merge refs/heads/$br"
   id=$(printf '%s' "${br#pm/}" | grep -oE '^S[0-9]+-[0-9]+')
   [ -n "$id" ] || block "$br does not name a story (pm/S<sprint>-<n>-<slug>)"
-  story=$(git -C "$g" ls-tree --full-tree --name-only HEAD docs/stories/ | grep -E "^docs/stories/$id-[^/]*\.md$" | head -1)
+  story=$(git -C "$g" ls-tree --full-tree --name-only HEAD docs/stories/ | grep -E "^docs/stories/$id-[^/]*\.md$")
   [ -n "$story" ] || block "no docs/stories/$id-*.md committed on $cur"
+  if [ "$(grep -c . <<< "$story")" -gt 1 ]; then   # two records with one id: the branch's own name decides
+    grep -qxF "docs/stories/${br#pm/}.md" <<< "$story" \
+      || block "$id: $(grep -c . <<< "$story") files under docs/stories/ start with $id-, and none is ${br#pm/}.md; a story id is used once in a repository"
+    story=docs/stories/${br#pm/}.md
+  fi
   file=$(git -C "$g" show "HEAD:$story")
   meta=$(printf '%s\n' "$file" | grep -m1 'pm-meta:' | sed -nE 's/.*pm-meta: *(\{[^}]*\}).*/\1/p')
   tags=$(printf '%s' "$meta" | sed -nE 's/.*"tags": *\[([^]]*)\].*/\1/p')
@@ -237,10 +449,16 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   # What the plan's phase asks of a story; a plan with no Phase line asks for everything, and
   # a small plan for the gates and the review, except a small poc, which keeps the poc's gates
   # alone. Size is `full` or `small` as a whole word: `small-scale` in some other line is neither.
-  plan=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null)
-  phase=$(sed -nE 's/^- Phase: *([a-z]+).*/\1/p' <<< "$plan" | head -1)
-  size=$(sed -nE 's/^- Size: *(full|small)([^a-z-].*)?$/\1/p' <<< "$plan" | head -1)
-  cap=$(sed -nE 's/^- At the cap: *([a-z]+( [a-z]+)*).*/\1/p' <<< "$plan" | head -1)
+  # Only the lines under ## Delivery count, with or without backticks round the value.
+  plan=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null | awk '/^## Delivery[ \t]*$/ { f = 1; next } /^##? / { f = 0 } f')
+  # A value is one of the words the template gives, whole: `poc-like` is no phase.
+  # shellcheck disable=SC2016  # the backticks are literal Markdown
+  phase=$(sed -nE 's/^- Phase:[[:space:]]*`?(poc|demo|mvp|prod|expansion)`?([^a-z-].*)?$/\1/p' <<< "$plan" | sort -u)
+  # shellcheck disable=SC2016
+  size=$(sed -nE 's/^- Size:[[:space:]]*`?(full|small)`?([^a-z-].*)?$/\1/p' <<< "$plan" | sort -u)
+  # shellcheck disable=SC2016
+  cap=$(sed -nE 's/^- At the cap:[[:space:]]*`?(ask|one more|carry)`?([^a-z-].*)?$/\1/p' <<< "$plan" | sort -u)
+  case "$phase$size$cap" in *$'\n'*) block "docs/plan.md ## Delivery gives Phase, Size or At the cap twice, with two values; keep one line of each" ;; esac
   case $phase in poc) need='' ;; demo) need=review ;; *) need='review verifier writer' ;; esac
   if [ "$size" = small ] && [ -n "$need" ]; then need=review; fi
   capn=3; if [ "$phase" = demo ] || [ "$size" = small ]; then capn=1; fi
@@ -274,7 +492,7 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
     esac ;;
   esac
   names=$(git -C "$g" diff --no-renames --name-only "$head...HEAD" 2>/dev/null) || block "$id: cannot compare $cur with $br"
-  extra=$(printf '%s\n' "$names" | grep -v '^$' | grep -vE "$RECORD_RE" | head -3 | oneline)
+  extra=$(printf '%s\n' "$names" | grep -v '^$' | grep -vE "$TARGET_RE" | head -3 | oneline)
   [ -z "$extra" ] || block "$cur changed $extra since $br last merged it; merge $cur into $br, gate again"
   if [ "$(git -C "$g" show HEAD:docs/gate.txt 2>/dev/null | awk 'NR==1{print $1}')" = FAIL ] \
      && ! grep -q '"fixes-gate"' <<< "$tags"; then
@@ -282,12 +500,12 @@ check() { # check <repo dir> <story branch> <1 if an earlier command in the call
   fi
 }
 
-if [ "$(printf '%s\n' "$targets" | cut -f2 | grep -v '^?' | sort -u | wc -l)" -gt 1 ]; then
+if [ "$(printf '%s\n' "$targets" | cut -f2 | grep -v '^[?+]' | sed 's|^refs/heads/||' | sort -u | wc -l)" -gt 1 ]; then
   while IFS=$'\t' read -r gd _; do
     if [ "$gd" = "?" ] || bstack "$gd"; then
       block "one story per merge: integrate them one at a time, each gated on the new tip"
     fi
   done <<< "$targets"
 fi
-while IFS=$'\t' read -r gd b mv; do check "$gd" "$b" "$mv"; done <<< "$targets"
+while IFS=$'\t' read -r gd b mv; do [ -z "$gd" ] || check "$gd" "$b" "$mv"; done <<< "$targets"
 exit 0

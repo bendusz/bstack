@@ -13,7 +13,7 @@ path out in every command.
 # The board
 
 Four stakeholders meet about this project: a sponsor, an engineering lead, a customer and an
-operations lead. Each is a T3 child on its own model. They either score the project's status from 0 to 10 and recommend
+operations lead. Each is a T3 child of its own, on the model its seat names. They either score the project's status from 0 to 10 and recommend
 what to do, or assess a question the user puts to them. A fifth child chairs: it runs the gates,
 writes the brief, relays, tallies and writes the minutes, with no vote and no opinion.
 
@@ -30,7 +30,7 @@ Arguments: $ARGUMENTS
   word after the options is neither, everything after the options is the question. `ask` with no
   question: ask the user for it.
 - `<seat>=<model>` changes a seat's model, `<seat>=<model>:<effort>` its effort too, and
-  `<seat>=:<effort>` only the effort: `engineering=gpt-6.2-sol:high`, `sponsor=:max`,
+  `<seat>=:<effort>` only the effort: `engineering=gemini-4-neon:high`, `sponsor=:max`,
   `chair=:high`.
 - `quick` holds round 1 only and lowers each member's default effort one step. Call the result an
   independent panel, not a discussion.
@@ -39,15 +39,15 @@ Arguments: $ARGUMENTS
 | Seat | Default target | Fallback target |
 |---|---|---|
 | sponsor | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` | none |
-| engineering | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"high"}}` | none |
+| engineering | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"xhigh"}}` | none |
 | customer | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"medium"}}` | none |
-| operations | `{"providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"}}` | `{"providerInstanceId":"codex","model":"gpt-6.2-sol","options":{"reasoningEffort":"high"}}` |
+| operations | `{"providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"}}` | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"xhigh"}}` |
 | chair | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"medium"}}` | none |
 
 This table gives each seat its model. What a seat looks from, its stake, is in `souls.md`
 `## Stakes`, which the chair hands out. A seat is a place to look from, not a fence: every member
-judges the whole project. An override changes the model, never the stake. `quick` efforts: sponsor `medium`, engineering `medium`,
-customer `low`, operations `medium`; an effort the user names stands as given. A seat sits on
+judges the whole project. An override changes the model, never the stake. `quick` efforts: sponsor `medium`, engineering `high`,
+customer `low`, operations `medium` (`high` on its fallback); an effort the user names stands as given. A seat sits on
 its fallback only when its default is not in `orchestrator_capabilities`, and never on one the
 user named a model for.
 

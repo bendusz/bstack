@@ -127,7 +127,8 @@ _Avoid_: policy, guardrails file, config
 
 **Never list**:
 The lines under `## Never` in a plan or a charter: what no agent runs in that repository, each a
-pattern the ops guard enforces. Only the user takes a line out.
+pattern the ops guard enforces. Only the user takes a line out. The project's `AGENTS.md`
+carries the same lines for a child no hook covers.
 _Avoid_: denylist, blocklist, forbidden commands
 
 **Runbook**:
@@ -155,8 +156,9 @@ _Avoid_: lead, manager, orchestrator
 
 **Reader**:
 The child that reads for the overseer. At each check it reads every product's records and
-threads and reports where each stands; the overseer acts on that report and reads none of them
-itself. The overseer's other children are a board's chair and one for work that belongs to no
+threads and reports where each stands; the overseer acts on that report, opens none of the
+threads, and reads of the records only a plan, a retro, a charter or a runbook that one of its
+rules sends it to. The overseer's other children are a board's chair and one for work that belongs to no
 product.
 _Avoid_: scout, summarizer, status agent
 

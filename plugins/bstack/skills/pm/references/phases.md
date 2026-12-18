@@ -54,15 +54,15 @@ for less. And:
   plan researcher, no skeleton and no story for an app-driving check, since the walk is that
   check. `## Phases` holds the one row.
 - **Questions and sign-off share a reply.** When you propose small, commit the plan with your
-  defaults written in and ask your questions with it. `## Environments` and `## Never` stay
-  empty in that commit: a line there binds from the commit on, and both are the user's to
-  give. A typed reply that answers them and approves is the sign-off of the plan as those
+  defaults written in and ask your questions with it. `## Environments` and `## Never` gain
+  no line in that commit (a first plan's stay empty, and a shipped product's keep what they
+  hold): a line there binds from the commit on, and both are the user's to give. A typed reply that answers them and approves is the sign-off of the plan as those
   answers make it: write them in, commit, and record that commit.
 - **A finding counts against a requirement.** Rule each one (`loop.md` step 6) against the `AC-`
   lines and what worked before the change. What breaks neither, and is no security `block`, is
   one line in `## Known limits` for the user at the walk: never a Fix item, never a new
   requirement. With nothing left to fix, record `review: PASS <the head it covered>`.
-- **It ends at the walk.** No retro, release candidate, completion report or handoff. After the
+- **It ends at the walk.** No retro, release candidate, `release.md`, completion report or handoff. After the
   merge, once the gate run on it passes, tell the user what to try and where, with
   `## Known limits`. A gate that fails there goes to the user with what failed, and nothing is
   offered for a walk until it passes. On their word that it is right, write the shipped record
