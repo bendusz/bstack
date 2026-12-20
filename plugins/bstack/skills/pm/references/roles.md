@@ -39,9 +39,6 @@ PRIOR: <numbered findings to check, fix and re-review rounds only>
   correct.` `Diagnose: show the failure with a command before naming a cause, then fix.`
   `Gates only: run each DONE WHEN command as written and judge nothing else. If one cannot start
   for lack of dependencies, run the AGENTS.md Setup command once, then all of them.`
-- A reply counts only with STATUS, a COMMIT that is the branch head, and one CRITERIA line per DONE
-  WHEN item. Otherwise send it back for the missing lines: `t3_thread_send` to a builder, a new
-  dispatch with a letter on the key for any other role. It spends no round and moves no status.
 
 ## Common
 You are a bstack <role> child, not the PM: use no bstack skill. Message only threads the brief names; name your subagents in OPEN. Never write a secret into a file (ask the PM), pass `--no-verify` or set `BSTACK_NO_ENFORCE`. Never `rm -rf`: it stops for the user's approval. Leave scratch in a temp directory.
@@ -60,8 +57,6 @@ OPEN: <risks, out-of-scope notes, what is not done>
 - First `git switch -c <BRANCH>` (from the tests sha when the brief gives one), then the
   `AGENTS.md` Setup command. Commit there; never push. Stay in TOUCHES; edit nothing PROTECTED.
   If an acceptance test is wrong, return `blocked`.
-- Change a `.sdd` `Must`, `Must not`, `Exposes` or `Done when` line only where the brief names the
-  change. One that cannot hold is `blocked`, with the line and the change you would make.
 - Decide what the story leaves open and say so in OPEN. Ask only when blocked; with no answer,
   return `blocked` with the question.
 - A bug fix ships with a regression test seen failing first. Reproduce before naming a cause.

@@ -59,5 +59,4 @@ The turn the chair's completion wakes closes the meeting, or the next check that
 - **No verdict.** The chair failed, returned `Board: failed` or anything else, or is still
   running two hours after it opened. Send
   `bstack overseer: board meeting over, no verdict. Merge again.`, write
-  `meeting failed <the time it opened>` in the watch line and log why. The next `status`
-  meeting is due by the hours, not at once.
+  `meeting failed <the time it opened>` in the watch line and log why.

@@ -25,8 +25,7 @@ claim. A step its column skips is passed over: dispatch nothing for it and recor
 **Dispatch** is `host.md` `## Dispatch` with the `roles.md` model and brief. Keys are
 `<id>-<role>-<round>`, `round` the current `pm-exec.rounds`. A second dispatch of a role in the
 same round adds a letter (`S1-2-reviewer-1b`): T3 answers a reused key with the original child.
-Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`. A reply that
-lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `## The brief`).
+Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
 
 1. **Claim.** Append the `## Execution` heading and the `pm-exec` line, `status: claimed`,
    `rounds: 0`, with `role_model` from `roles.md` `## Models` (`state.md` `## Execution block`).
@@ -91,9 +90,8 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
      and go on.
 
 6. **Fix.** You are the lead reviewer, not an aggregator. Rule on every finding, even when both
-   reviewers report it, from the evidence on its line: you open no code and run no command to
-   check one. A "what if this is null" counts only if the line shows a call path that produces
-   it. "I would have done it differently" and flags on code the story did not touch are
+   reviewers report it. A "what if this is null" counts only if the line shows a call path
+   that produces it. "I would have done it differently" and flags on code the story did not touch are
    missing context. Be slower to dismiss security and correctness than style.
    - When the line cannot settle a finding the merge hangs on, a child settles it: one reviewer
      dispatch with a letter on the key, PRIOR that finding, GOAL `Show PRIOR 1 with a command and
@@ -146,8 +144,6 @@ lacks STATUS, the head COMMIT or a CRITERIA line goes back first (`roles.md` `##
      - `contradiction`: the Design stands, and the code goes back as a Fix item (step 6). When
        the Design is the one that is wrong, it is a change after sign-off, and the line that
        replaces it is the writer's sentence for what the code does, word for word.
-     - Every Design line of this step is the writer's. Add none of your own, reword none and
-       check none against the code: a line of yours is the next read's contradiction.
      - `STATUS: PASS` at the branch head, with every gap written in: record
        `writer: PASS <sha>`. A plan `## Waivers` row for the technical writer records
        `writer: WAIVED`.

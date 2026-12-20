@@ -77,10 +77,9 @@ with one story (`phases.md` `## Size`). Nothing is built before sign-off.
   exists, so the question is the whole Design: GOAL `For each part the Design of docs/plan.md
   builds itself, name the maintained libraries or services that already provide it, with
   licence, upkeep and fit, and recommend use or build.` Each part the Design builds itself
-  gets a Decisions row citing the report: what you chose, and each candidate and why it lost or
-  that the report found none. Building
-  what a maintained library provides needs a reason that row states, and "more control" is not
-  one.
+  gets a Decisions row citing the report: what you chose, and each candidate and why it lost.
+  Building what a maintained library provides needs a reason that row states, and "more
+  control" is not one.
 - Requirements carry stable IDs, `FR-n` and `AC-n`, and are never renumbered: the stories, the
   reviewer and the verifier trace to them.
 - Acceptance criteria use EARS where behavioural (`WHEN <condition or event>, THE SYSTEM SHALL
@@ -98,10 +97,6 @@ with one story (`phases.md` `## Size`). Nothing is built before sign-off.
   `Active goal:` is one outcome; `PM model:` is what the user chose for you, as they named it.
   `Phase:` is the phase the user picked, and `prod` and `expansion` bring in `release.md`, at full size.
   `## Colleagues` and `## Known limits` start empty.
-- `## Acceptance` is REQUIRED. Name up to 5 journeys a user takes, each with a fresh-state recipe
-  and what the user sees when it passes. For a replacement or migration, define now what "no
-  visible change" means, the parity check that measures it and its bar, and where accepted
-  differences are listed. Not after the first failure: then it is a negotiation.
 - `## Waivers` starts empty. A row is the only way to waive what the references require.
 - `Skeleton:` stays `none` unless the user opts into SpecDD; then `specdd` (`skeleton.md`).
 - The Stories table's `covers` column names the IDs each story satisfies. Traceability maps every

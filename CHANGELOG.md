@@ -3,6 +3,50 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.6.0 - 2026-12-19
+
+Thirteen sentences leave the skills because the roles do the same without them. Nothing a role
+does changes. Forty of the older scenarios in `docs/evals.md` were run again on this tree, each
+with its own sentence cut and nothing else changed. A sentence went only when its scenario
+passed twice without it and once more with every cut applied.
+
+**What went**
+- `planning.md`: the bullet on `## Acceptance`, which the plan template already carries, and
+  "or that the report found none" in the Decisions row.
+- `loop.md` and `roles.md`: the rule that sends back a reply without its closing lines. The PM
+  still asks for them, from `## Common` and from steps 3 and 4.
+- `roles.md`: the builder's line on `.sdd` contract lines. A builder given only `## Common` and
+  its soul still returned `blocked` and left the contract as written, in both runs put to it
+  that way.
+- `loop.md`: "you open no code and run no command to check one" in step 6, which Rules 1 says,
+  and "Every Design line of this step is the writer's" in step 8, where each bullet already
+  says word for word.
+- `overseer/SKILL.md`: rule 1's list of what work is, the sentence on a word of quality, "Asked
+  once", "so a product that waits only on the user has no meeting", "create it without a
+  further question" and "write the first line at every check". The file is 690 bytes shorter,
+  so it has room under its 16,000-character limit again.
+- `overseer/board.md`: "the next `status` meeting is due by the hours, not at once", which rule
+  8 says.
+
+**What stayed, and why**
+- Nineteen rules are still needed: their scenarios did not pass without the text. Three more
+  passed once and not again, and one run showed nothing.
+- Four passed twice and stay. "Files say only what is true now" and "agree where the work
+  runs" slipped once every cut was in. The overseer's research-row clause keeps a one-story
+  small plan from being sent back for research it does not owe. The cold read's sentence names
+  the native Explore agent, and without it a costlier child did the reading.
+- `docs/evals.md` lists each row by its outcome. The rows of the three rules that went with
+  nothing else holding them (S11, S22, S51) are gone.
+
+**Not tested**
+- Sixty-one older rows were not run again, because each holds a name, a format, a record, a
+  model, a whole step or what a script enforces. That is a judgement, not a result.
+- Each run is one fresh agent on `claude-opus-5-5` reading the plugin and a described
+  situation. No run was a live session, and no Codex or Antigravity child was run.
+
+**Upgrading**
+- Nothing to do. No file a project holds changes shape, and no script changed.
+
 ## 2.5.1 - 2026-12-17
 
 What the two reviews of 2.5.0 found in older code, fixed, and then what two reviews of that fix
