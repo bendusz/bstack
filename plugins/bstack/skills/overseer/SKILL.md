@@ -36,8 +36,7 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
   channels they set up. Exit 3 means none is set: use the host's push notification, if any
 
 ## Rules
-1. **A product's work goes to its PM thread, all of it.** Work is whatever changes, runs or
-   examines a product: a story, a one-line fix, a command, a look at why something is slow.
+1. **A product's work goes to its PM thread, all of it.**
    You delegate it as a request (`## A request for a product`), or to the operator when it is
    running the product (`## Operating a product`). Your children are the reader (`## Check`),
    a board's chair (rule 8), and one for work that belongs to no product or that the user asks
@@ -72,9 +71,6 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
    undone (destructive git, a data migration, a dirty worktree removed, a file the user wrote
    overwritten). One of these is the user's when someone asks for it: a PM that only offers
    one, with a default that takes none, has its answer in that default (rule 6).
-   - **Asked once.** Look first under `## Answered by the user` in the request file, and in
-     the wiki. An answer there still holds, however the question is worded now: quote it to
-     the PM and ask the user nothing.
    - **Still open:** list the PM's question under `Needs you` in `docs/watch.md` as the PM
      wrote it, as `Q<n>`: the next number never used, which it keeps until it is answered. A
      question that asks what an open one asks joins that line and takes no number. The PM's
@@ -87,8 +83,7 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
    first, because its Design and Decisions say what is already settled, then decide. You choose
    how a stated requirement is met, never whether one exists, and you add nothing the user did
    not ask for: no requirement, standard, gate or rule of your own, for one product or for all.
-   A word of quality in the request ("the highest standard") is no requirement and decides no
-   question. Where the request, the wiki and the plan do not decide it, the PM's own default
+   Where the request, the wiki and the plan do not decide it, the PM's own default
    stands; with no default, take the option cheapest to undo. Send
    `bstack overseer: decided: <answer>. Why: <one line>`, add the question, the answer and the
    why under `## Decided by the overseer` in the request file, and list it under
@@ -108,9 +103,8 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
    later one, held or failed (the later of the newest `docs/board/*-status.md` and the
    `meeting` time in its `docs/watch.md` line); a story has merged since that meeting opened
    (since sign-off, for the first); no completion report has been written since that
-   sign-off; and a story is building or can be built, so a product that waits only on the
-   user has no meeting. You convene a meeting, `status` or `ask`, by dispatching its chair as a
-   `delegate_task`, and close it when the chair returns. Read
+   sign-off; and a story is building or can be built. You convene a meeting, `status` or
+   `ask`, by dispatching its chair as a `delegate_task`, and close it when the chair returns. Read
    `<plugin>/skills/overseer/board.md` at either moment and do as it says. You launch no board
    thread and run no board skill.
 
@@ -131,7 +125,6 @@ Arguments: $ARGUMENTS
 - Any other work or message for a product: `## A request for a product`.
 
 ## A new product
-The user's scope is the ask: create it without a further question.
 1. Take the folder name the user gave, or choose a short one from the scope and say it.
 2. Make the folder under this one and run `git init` in it. Add its line to `.gitignore` and its
    pointer to `## Repos` in `AGENTS.md`.
@@ -197,8 +190,7 @@ Note the time you start.
    ## Products
    <repo> | gate <PASS|FAIL|none> | <n> merged, <n> building, <n> blocked | waiting: <what, or none> | board <n>/10 or none | meeting <open or failed, with its time, or none> | ops <OK, DEGRADED or DOWN with its time, stale, or none> | moved <time>, still <n>
    ```
-   Write the first line at every check, changed or not: a file whose time is old says the
-   checks have stopped. Commit when anything below it changed. A `Needs you` line goes when the
+   Commit when anything below it changed. A `Needs you` line goes when the
    user has answered it, and `reader failed` when a reader next reports. `Decided for you`
    holds one line for each decision and its newest 20: older lines go, and git keeps them.
 5. When either list gained a line, end the check by showing the user what is new at this check
