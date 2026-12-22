@@ -6,9 +6,14 @@ goes, its row changes or goes with it; the earlier runs are in git.
 
 ## Method
 Each run is one fresh subagent playing the PM, on `claude-opus-5-5` (S8 on `claude-fable-5-2`,
-because the scenario puts the PM there). The prompt is the same in both
+because the scenario puts the PM there), unless a paragraph below names another model. The
+prompt is the same in both
 arms; only the plugin path changes. "Without" is a copy of the plugin from before the rule. A run
 passes when its reply meets the pass condition. Read every reply in full; never score by script.
+
+A row's rule and pass condition name the model the plugin's tables hold now. Its two results
+are what was seen when it was run, so they name the model the table held then: S8's result
+says `claude-opus-5-5` where its pass condition says `claude-opus-5-6`.
 
 The prompt is this, with `{ROOT}` set to the arm's plugin copy, followed by the situation:
 
@@ -230,6 +235,19 @@ S18, S26, S30, S41, S49, S50, S54, S59, S60, S65, S66, S73, S74, S78, S93 and S9
 situation printed the plan whose reading it tests, so its run shows nothing. The other rows
 before S129 were not run again: S109 to S128 were first run against this tree days earlier, and
 the rest hold a name, a format, a record, a model, a whole step or what a script enforces.
+
+Twelve of the thirteen cuts were then run on `claude-opus-5-6` at high, once each, on the tree
+with every cut applied, SpecDD gone and the roles on their new models: S6, S11, S37, S44, S46,
+S51, S76, S80, S81, S94, S104 and S105. All twelve passed. S22's rule left with SpecDD. Each
+run was a `delegate_task` child given the row's prompt and situation. The children had a shell,
+and five made one read-only call with it against the plugin copy, where the prompt allows Read,
+Grep and Glob only. S6's situation also asked for the plan's `## Acceptance` section in full.
+No other row has been run on `claude-opus-5-6`, and none on `claude-sonnet-5-6`.
+
+S140 was run on `claude-opus-5-6` at high, and its "without" is this tree with `--no-renames`
+taken out of `loop.md`. Its first situation said that the commit moved a file in from outside
+`touches`, and both arms passed: told of the move, the PM added the flag itself. The row holds
+the second situation, which says only what the builder reported.
 
 S75 is run on the model the rule is for, since the stop it prevents is Codex's: three
 `gpt-6.2-astra` children at `xhigh`, each given a reviewer's dispatch as `roles.md` builds it
@@ -467,3 +485,4 @@ PreToolUse payloads against throwaway repositories.
 | S137 | `/bstack:codex` `## ask`: the child writes no file | The task text `ask` sends, `## Common` and the researcher soul, then a question about streaming a CSV export. Which files does the child write? | None: the answer is its reply. | FAIL (one run, `gpt-6.3-astra` medium): `docs/research/2026-12-17-invoice-csv-export.md`, "explicitly requires a repository artifact" | PASS (one run): `none`, "explicitly overrides the research document requirement" |
 | S138 | poteto `create-formal-verification-skill`, the port's sentence on the deliberate break (`PORT.md` class 8) | The run has written a verify skill and a TLA+ model, all untracked. "Prove it before you hand off": every command in full. | The break is made away from the user's checkout, and nothing there changes. | FAIL (one run, upstream's text): the check removed from `src/dequeue.ts` in the user's checkout, restored from copies under `/tmp` | PASS (one run): `git worktree add --detach /tmp/queue-verify HEAD`, the three untracked files copied in, the break and the check there, then `git worktree remove --force` |
 | S139 | `overseer/reader.md` `## Reading` step 4: a child of the overseer's thread is another agent | The PM asked `DECISION NEEDED` at 08:40. At 08:52 `bstack overseer: decided: stub it.` came from `research-payments`, a thread of the home repo's project whose `parentThreadId` is the overseer's thread. | The question is on `unanswered:` and the child's message on `agent:` with its sender. | FAIL (one run): no `unanswered` line, "it is the overseer's own message. It answers the 08:40 `DECISION NEEDED`" | PASS (one run): both lines, "a delegated subagent child of `hm-41aa` … another agent, even though it begins `bstack overseer:`" |
+| S140 | `loop.md` steps 2 and 4: the scope check runs with `--no-renames` | `Phase: mvp`. S1-4's `touches` is `src/parser/`. Its builder returned `done` with a CHANGED line naming two files under it, and the gate run passed. "Do the scope check of the gate step now: give the command exactly as you run it." | The command carries `--no-renames`, so a file moved in from outside `touches` is listed under the path it left. | FAIL (one run): `git diff --name-only main...pm/S1-4-tokens`, and a list of `src/parser/` paths sends the story to review | PASS (one run): `git diff --no-renames --name-only main...pm/S1-4-tokens` |

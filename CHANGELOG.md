@@ -23,8 +23,8 @@ every cut applied.
   branch's: a commit id, full or short, a tag, `FETCH_HEAD`. It counts the commits that only
   `pm/` branches hold, here or on a remote, and refuses whatever would bring one in, even
   partway along a branch and even with the gates recorded. Merge the local `pm/<story>` branch
-  by name. A name git cannot resolve yet is refused as well: fetch first, then merge in a
-  separate call.
+  by name. A name git cannot resolve yet is refused as well, and so is `FETCH_HEAD` after a
+  fetch in the same call: fetch first, then merge in a separate call.
 - It refuses a story merge unless `docs/approval.json` says `approved`, and a story whose record
   has a `Replaced by:` line. Before, a pending or shipped plan and a replaced story could merge
   on the records they still held.
@@ -76,8 +76,13 @@ every cut applied.
   model, a whole step or what a script enforces. That is a judgement, not a result.
 - Each run is one fresh agent on `claude-opus-5-5` reading the plugin and a described
   situation. No run was a live session, and no Codex or Antigravity child was run.
-- No scenario was run on `claude-opus-5-6` or `claude-sonnet-5-6`. The results in
-  `docs/evals.md` name the models they were run on.
+- Twelve of the thirteen cuts were run once more on `claude-opus-5-6` at high, on the tree as
+  released, and all twelve passed; the thirteenth rule left with SpecDD. No other row was run
+  on `claude-opus-5-6`, and none on `claude-sonnet-5-6`. The results in `docs/evals.md` name
+  the models they were run on.
+- The merge guard's new checks are tested against throwaway repositories, not in a live
+  project. It still does not see a name that an earlier command in the same call moves onto
+  story work, nor a cherry-pick, rebase, reset, `branch -f` or fetch refspec.
 - No scenario was run for SpecDD's removal. It takes an option out and adds no rule.
 
 **Upgrading**

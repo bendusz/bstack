@@ -177,6 +177,8 @@ expect "guard: a tag on story work blocks" 2 "$byname" hook "$mg" "git merge rc-
 git tag -d rc-try > /dev/null
 expect "guard: a name git cannot resolve yet blocks" 2 "cannot read what 'no-such-ref' is" hook "$mg" "git fetch origin && git merge no-such-ref"
 expect "guard: a merge with no upstream is git's to refuse" 0 "" hook "$mg" "git merge"
+expect "guard: any other @{ name git cannot resolve blocks" 2 "cannot read what 'rc-try@{1}' is" hook "$mg" "git merge rc-try@{1}"
+expect "guard: FETCH_HEAD after a fetch in the same call blocks" 2 "FETCH_HEAD after a fetch" hook "$mg" "git fetch origin feature && git merge FETCH_HEAD"
 git update-ref refs/remotes/origin/main "$head1"
 expect "guard: a story the remote's main already holds passes" 0 "" hook "$mg" "git merge --ff-only origin/main"
 git update-ref -d refs/remotes/origin/main

@@ -37,7 +37,8 @@
 # A merge that names anything but a story branch, such as a commit id, a tag or FETCH_HEAD, is
 # refused when it would bring in work that only a story branch holds, here or on a remote, even
 # with the gates recorded; so is one whose operand git cannot resolve yet.
-# It does not check story work brought in by cherry-pick, rebase, reset, branch -f or a fetch refspec.
+# It does not check story work brought in by cherry-pick, rebase, reset, branch -f or a fetch
+# refspec, nor a name that an earlier command in the same call moves onto story work.
 # A message is data: what -m, --message, --title or --body are given, and the body of a heredoc
 # that feeds `git` itself or a `$(cat <<…)` given to one of those options, decide nothing,
 # whatever words they hold. Any other heredoc may feed a shell and is read as commands.
@@ -376,8 +377,12 @@ story_of() {
     return 0
   fi
   # Whatever else it names: a commit id, a tag, another branch, FETCH_HEAD.
+  if [ "$op" = FETCH_HEAD ] && [[ $cmd =~ (^|[^A-Za-z0-9_-])fetch([^A-Za-z0-9_-]|$) ]]; then
+    block "FETCH_HEAD after a fetch in the same call is not known yet; fetch first, then merge in a separate call"
+  fi
   if ! git -C "$g" rev-parse -q --verify "$op^{commit}" >/dev/null 2>&1; then
-    case $op in *'@{'*) return 0 ;; esac   # no upstream, no previous branch: git refuses that itself
+    # no upstream, no previous branch: git refuses that itself. Only the three forms scan() writes.
+    case $op in "@{u}"|"@{upstream}"|"@{-1}") return 0 ;; esac
     block "cannot read what '$op' is in this repository; if an earlier command in the call fetches or makes it, merge in a separate call"
   fi
   if ! before=$(story_count "$g" "$3") || ! after=$(story_count "$g" "$3" "$op^{commit}"); then
