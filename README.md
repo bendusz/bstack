@@ -16,7 +16,7 @@ itself: it plans, dispatches, rules on what comes back, records and merges.
 bstack leans on how T3 behaves
 (where it puts a worktree, what a child's result carries, how a reused request key answers).
 Dispatch and messaging were last checked against T3 Code 0.1.9 nightly on 2026-11-10, and the
-model ids against `orchestrator_capabilities` on 2026-12-15; the worktree behaviour on 2026-11-07; a child dispatching its own children, which the
+model ids against `orchestrator_capabilities` on 2026-12-22; the worktree behaviour on 2026-11-07; a child dispatching its own children, which the
 board's chair relies on, on 2026-11-11; a thread launched into a nested project reading the
 parent folder's `CLAUDE.md` but not the `AGENTS.md` it imports, which the home repo relies on, on
 2026-11-17.
@@ -52,7 +52,8 @@ every sprint.
 Where a machine can check a rule, a script does:
 - **Merge guard.** A Claude Code hook refuses `git merge … pm/<story>` unless the story records
   the passing gates, review, verifier and technical writer its plan's phase asks for, at the branch head, the integration gate
-  is not red, and it merges one story at a time. Only you can switch it off, by starting Claude
+  is not red, and it merges one story at a time. It refuses a merge by commit id that brings in
+  story work, even with the gates recorded. Only you can switch it off, by starting Claude
   Code with `BSTACK_NO_ENFORCE=1`.
 - **Ops guard.** A second hook refuses any command that a repository lists under `## Never`,
   in its plan while it is built and in `docs/ops/charter.md` once it is operated, in every
@@ -301,7 +302,7 @@ They write their first statements without seeing each other's. In a second round
 other three, with the scores removed, and holds or changes its own. The board's score is the median,
 shown with all four, and dissent stays on the record.
 
-A fifth child chairs (`claude-opus-5-6`, medium). It runs the gates once for everyone, writes the
+A fifth child chairs (`claude-fable-5-2`, medium). It runs the gates once for everyone, writes the
 brief, holds both rounds, tallies and writes the minutes, and it has no vote. The session that
 convenes the meeting hands the chair a stamp, the baseline and the seats, and gets back the verdict
 in about twenty lines. So a PM in the middle of a sprint spends almost none of its context on the

@@ -12,8 +12,13 @@ passed twice without it and once more with every cut applied.
 
 **Models**
 - `claude-opus-5-6` takes every place `claude-opus-5-5` had, and `claude-sonnet-5-6` every place
-  `claude-sonnet-5-5` had: the roles and their fallbacks, the board's sponsor and chair, the
+  `claude-sonnet-5-5` had: the roles and their fallbacks, the board's sponsor, the
   overseer's children and reader, and the operator's thread. Each effort stays as it was.
+- The board's chair moves from `claude-opus-5-5` to `claude-fable-5-2`, still at medium.
+
+**Merge guard**
+- The guard refuses a merge by commit id that brings in story work, even partway along the
+  branch and even with the gates recorded. Merge the local `pm/<story>` branch by name.
 
 **What went**
 - `planning.md`: the bullet on `## Acceptance`, which the plan template already carries, and

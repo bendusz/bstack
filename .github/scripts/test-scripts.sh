@@ -163,6 +163,15 @@ git switch -q main
 M="git merge --no-ff pm/S1-1-a"
 expect "guard: other commands pass" 0 "" hook "$mg" "git status"
 expect "guard: no gates record blocks" 2 "no 'gates: PASS" hook "$mg" "$M"
+byname="brings in story work; merge the local pm/<story> branch by name"
+short=$(git rev-parse --short "$head1")
+expect "guard: a story tip by sha blocks" 2 "$byname" hook "$mg" "git merge $head1"
+expect "guard: a short story sha blocks" 2 "$byname" hook "$mg" "git merge $short"
+expect "guard: an expression on a story sha blocks" 2 "$byname" hook "$mg" "git merge $short^0"
+expect "guard: a story sha after cd blocks" 2 "$byname" hook "$work" "cd mg && git merge $head1"
+expect "guard: a story sha with -C blocks" 2 "$byname" hook "$work" "git -C mg merge $head1"
+expect "guard: a story sha as the message passes" 0 "" hook "$mg" "git merge -m $head1 main"
+expect "guard: a sha already in HEAD passes" 0 "" hook "$mg" "git merge $(git rev-parse main)"
 expect "guard: 'command git merge' is checked" 2 "no 'gates: PASS" hook "$mg" "command $M"
 expect "guard: a merge in a subshell is checked" 2 "no 'gates: PASS" hook "$mg" "(git merge pm/S1-1-a)"
 expect "guard: a split-quoted branch is checked" 2 "no 'gates: PASS" hook "$mg" "git merge \"pm/\"S1-1-a"
@@ -170,6 +179,7 @@ expect "guard: a JSON-escaped slash is decoded first" 2 "no 'gates: PASS" hookra
 expect "guard: an operand it cannot read blocks" 2 "write the branch name out" hook "$mg" "git merge \"\$BR\""
 exec_line "PASS $head1" "PASS $head1"
 expect "guard: gates and verifier at the head pass" 0 "" hook "$mg" "$M"
+expect "guard: even a gated story by sha blocks" 2 "$byname" hook "$mg" "git merge $head1"
 expect "guard: a quoted message naming pm/ still finds the branch" 0 "" hook "$mg" "$M -m \"feat: merge pm/S1-1-a\""
 expect "guard: a message that says pull is no git pull" 0 "" hook "$mg" "$M -m \"feat(sync): pull latest metrics\""
 expect "guard: a message that says eval and bash -c runs neither" 0 "" hook "$mg" "$M -m \"feat(expr): add eval, run it with bash -c\""
@@ -181,6 +191,8 @@ expect "guard: a one-word message that says eval passes" 0 "" hook "$mg" "$M -m 
 expect "guard: a one-word message that names a HEAD move passes" 0 "" hook "$mg" "$M -m reset"
 git switch -q pm/S1-1-a; echo "- J1 label wording" > docs/acceptance-differences.md; commit "accept a difference"; git switch -q main
 expect "guard: recording an accepted difference keeps the shas valid" 0 "" hook "$mg" "$M"
+expect "guard: a sha partway along the story blocks" 2 "$byname" hook "$mg" "git merge $head1"
+expect "guard: a sha expression reaching into a story blocks" 2 "$byname" hook "$mg" "git merge $(git rev-parse pm/S1-1-a)~1"
 git switch -q pm/S1-1-a; mkdir -p docs/board; echo "# Board status" > docs/board/20261118-151500-status.md; commit "board minutes"; git switch -q main
 expect "guard: board minutes keep the shas valid" 0 "" hook "$mg" "$M"
 git switch -q pm/S1-1-a; echo "# Completion report" > docs/completion-report.md; commit "completion report"; git switch -q main
@@ -292,6 +304,7 @@ expect "guard: a -C path that is no repository blocks" 2 "is not a git repositor
 expect "guard: an unreadable cd blocks" 2 "cannot tell which repository" hook "$work" "cd \"\$REPO\" && git merge pm/S1-1-a"
 git switch -q pm/S1-1-a
 expect "guard: switching and merging in one call blocks" 2 "moves HEAD" hook "$mg" "git switch main && $M"
+expect "guard: checkout main then a story sha blocks" 2 "$byname" hook "$mg" "git checkout main && git merge $head1"
 expect "guard: a story name through sh -c blocks" 2 "plain git merge" hook "$mg" "sh -c 'git merge pm/S1-1-a'"
 expect "guard: a shell flag group with c blocks" 2 "plain git merge" hook "$work" "cd $mg && bash -lc 'git merge pm/S1-1-a'"
 expect "guard: a HEAD move in any position blocks" 2 "moves HEAD" hook "$mg" "if git checkout main; then git merge pm/S1-1-a; fi"
@@ -315,6 +328,10 @@ expect "guard: a branch with pull in its name is not git pull" 2 "no local branc
 expect "guard: the story is found from a subdirectory" 2 "not on pm/S1-1-a" hook "$mg/src" "$M"
 git init -q ../plain && git -C ../plain commit -q --allow-empty -m x
 expect "guard: a repository without bstack passes" 0 "" hook "$work/plain" "git merge pm/S9-9-x"
+git -C ../plain switch -q -c pm/S9-9-x
+git -C ../plain commit -q --allow-empty -m story
+plainsha=$(git -C ../plain rev-parse HEAD); git -C ../plain switch -q -
+expect "guard: a story sha outside bstack passes" 0 "" hook "$work/plain" "git merge $plainsha"
 expect "guard: sh -c outside a bstack project passes" 0 "" hook "$work/plain" "sh -c 'git merge pm/S9-9-x'"
 expect "guard: the doctor's probe is refused anywhere" 2 "the user's switch" hook "$work" "BSTACK_NO_ENFORCE=1 git merge pm/S0-0-doctor"
 cd "$work/repo" || exit 2
@@ -370,6 +387,7 @@ chmod +x "$work/bin-nodiff/git"
 expect "guard: a comparison git cannot make blocks the merge" 2 "cannot compare main with pm/S1-1-a" hook "$mgp" "$M" PATH="$work/bin-nodiff:$PATH"
 printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = rev-list ] && exit 128; done\nexec "%s" "$@"\n' "$(command -v git)" > "$work/bin-nodiff/git"
 expect "guard: a history git cannot read blocks the merge" 2 "cannot read the history" hook "$mgp" "$M" PATH="$work/bin-nodiff:$PATH"
+expect "guard: unreadable history for a sha blocks" 2 "cannot read the history" hook "$mgp" "git merge $ph" PATH="$work/bin-nodiff:$PATH"
 plan expansion ask
 expect "guard: the same story at full size needs the verifier" 2 "no 'verifier: PASS" hook "$mgp" "$M"
 plan poc ask small
@@ -379,6 +397,16 @@ printf '# Plan\n\n## Overview\n- Size: small-scale data, two tables\n\n## Delive
 commit "plan: prod, full, with the word small in the overview"
 pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""
 expect "guard: the word small in another line does not make the plan small" 2 "no 'verifier: PASS" hook "$mgp" "$M"
+branch feed; echo other > src/other; commit other; other=$(git rev-parse HEAD)
+git branch deadbeef; git switch -q main
+expect "guard: an ordinary sha passes" 0 "" hook "$mgp" "git merge $other"
+expect "guard: a four-letter hex branch passes" 0 "" hook "$mgp" "git merge feed"
+expect "guard: a longer hex branch passes" 0 "" hook "$mgp" "git merge deadbeef"
+branch pm/S1-2-b
+expect "guard: another story's sha into a story passes" 0 "" hook "$mgp" "git merge $ph"
+git switch -q pm/S1-1-a; git merge -q --no-edit feed; git switch -q main
+expect "guard: an ordinary sha merged into a story passes" 0 "" hook "$mgp" "git merge $other"
+expect "guard: the story merge commit by sha blocks" 2 "$byname" hook "$mgp" "git merge $(git rev-parse pm/S1-1-a)"
 cd "$mg" || exit 2
 
 # --- merge-guard.sh: what a merge names, the plan's section and the story's record ---

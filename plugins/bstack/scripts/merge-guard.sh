@@ -31,6 +31,8 @@
 # shell's -c, `git pull` or a git alias.
 # A `git merge` with no operand merges the branch's upstream, and is checked as that branch; so
 # are `@{u}` and `-`. An upstream that is several branches at once is refused.
+# A merge by commit id that brings in story work is refused even with the gates recorded.
+# It does not check story work brought in by cherry-pick, rebase, reset, branch -f or a fetch refspec.
 # A message is data: what -m, --message, --title or --body are given, and the body of a heredoc
 # that feeds `git` itself or a `$(cat <<…)` given to one of those options, decide nothing,
 # whatever words they hold. Any other heredoc may feed a shell and is read as commands.
@@ -198,11 +200,12 @@ bstack() { [ "$1" = "?" ] || git -C "$1" cat-file -e HEAD:docs/approval.json 2>/
 
 # For each `git … merge …`: print "<repo dir>\t<operand>" for every operand that names a story
 # branch, "?<operand>" for one it cannot read, "+<operand>" for any other operand of a merge
-# that names a story, and "=<operand>" for one that names a branch by another way: `@{u}`,
-# `@{-1}` for `-`, and `@{upstream}` for a merge with no operand at all.
+# that names a story, and "=<operand>" for a possible commit id or another way to name a branch:
+# `@{u}`, `@{-1}` for `-`, and `@{upstream}` for a merge with no operand at all.
 # It also prints "!\tindirect" when a command runs through eval, xargs, a shell's -c, `git pull`
 # or a git alias, and "!\tredirect" when one names git's own repository options. Those are read
 # word by word: a message, and what log.sh or notify.sh are given, is prose and decides neither.
+sha_operand='^[[:xdigit:]]{4,64}([~^].*)?$'
 scan() {
   local dir=$cwd w k g sub op moved=0 ind=0 red=0 mv=0 j prose prev nops story ctl sep
   local c=() extra=() refs=() dirs=() x
@@ -274,8 +277,8 @@ scan() {
           *'$'*|*'`'*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;
           pm/*|refs/heads/pm/*) printf '%s\t%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;
           */pm/S[0-9]*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;   # a remote's copy of a story
-          *'@{'*) refs+=("$w"); extra+=("$w") ;;
-          *) extra+=("$w") ;;
+          *) extra+=("$w")
+             if [[ $w == *'@{'* || $w =~ $sha_operand ]]; then refs+=("$w"); fi ;;
         esac
       done
       if [ "$story" = 1 ] && [ "${#extra[@]}" -gt 0 ]; then printf '%s\t+%s\t%s\n' "$g" "${extra[0]}" "$moved"; fi
@@ -325,16 +328,36 @@ if [[ $found == *'!'$'\t'moved* ]]; then   # a HEAD-moving word anywhere in the 
   byref=$(printf '%s\n' "$byref" | awk 'BEGIN { FS = OFS = "\t" } NF { $3 = 1; print }')
 fi
 
+# Count commits reachable from local stories but from no other local branch. Excluding the
+# operand as well lowers the count exactly when it would bring in some of that work.
+story_count() {
+  local repo=$1 moved=$2; shift 2
+  # After a checkout the current HEAD may be the very story about to be merged.
+  [ "$moved" = 1 ] || set -- HEAD "$@"
+  git -C "$repo" rev-list --count --branches='pm/*' --not --exclude='pm/*' --branches "$@" 2>/dev/null
+}
+
 # story_of <repo dir> <operand> <1 if HEAD moves first>: the local story branch that an operand
 # given by reference means, as its full ref, or nothing when it is no story.
 story_of() {
-  local g=$1 op=$2 cur ups full
+  local g=$1 op=$2 cur ups full before after
   if [ "$g" = "?" ]; then
     bstack "$cwd" && block "cannot tell which repository the merge of '$op' runs in; write the cd or -C path out"
     return 0
   fi
   git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || return 0
   bstack "$g" || return 0
+  if [ "$3" = 0 ]; then
+    cur=$(git -C "$g" symbolic-ref --short -q HEAD)
+    case $cur in pm/*) return 0 ;; esac
+  fi
+  if [[ $op =~ $sha_operand ]]; then
+    if ! before=$(story_count "$g" "$3") || ! after=$(story_count "$g" "$3" "$op^{commit}"); then
+      block "cannot read the history of '$op'; merge the local pm/<story> branch by name"
+    fi
+    [ "$before" = "$after" ] || block "'$op' brings in story work; merge the local pm/<story> branch by name"
+    return 0
+  fi
   if [ "$3" = 1 ]; then   # HEAD moves first, so what the operand means is not known yet
     ups=$(git -C "$g" config --get-regexp '^branch\..*\.merge$' 2>/dev/null)
     if [[ $op == *'@{-'* ]] || grep -qE ' (refs/heads/)?pm/S[0-9]' <<< "$ups"; then
@@ -342,8 +365,6 @@ story_of() {
     fi
     return 0
   fi
-  cur=$(git -C "$g" symbolic-ref --short -q HEAD)
-  case $cur in pm/*) return 0 ;; esac
   case $op in "@{u}"|"@{upstream}")
     if [ -n "$cur" ] && [ "$(git -C "$g" config --get-all "branch.$cur.merge" 2>/dev/null | grep -c .)" -gt 1 ]; then
       block "this merge takes the upstream of $cur, which is several branches at once; name the one branch you merge"

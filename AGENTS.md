@@ -34,7 +34,7 @@ scripts and two hooks.
   pre-push hook and the PM's merge-time check.
 - `plugins/bstack/scripts/merge-guard.sh`, run by `hooks/hooks.json` on every Bash call: refuses
   a story merge without the recorded gates, review, verifier and technical writer that the
-  plan's phase asks for, or on a red integration gate.
+  plan's phase asks for, on a red integration gate, or by commit id.
 - `plugins/bstack/scripts/notify.sh`: sends one line to the channels in the user's own notify
   file, which sits outside every repository. The roles call it when work stops on the user.
 - `plugins/bstack/scripts/ops-guard.sh`, run by the same hook file: refuses a command that the
