@@ -51,8 +51,8 @@ small plan runs the last column whatever its phase, but a `poc` keeps its own co
 for less. And:
 - **The plan is short.** The request, the user's answers as numbered `AC-` lines, the Design in
   a few lines, and one story. Those requirements are the whole definition of done. No spec, no
-  plan researcher, no skeleton and no story for an app-driving check, since the walk is that
-  check. `## Phases` holds the one row.
+  plan researcher and no story for an app-driving check, since the walk is that check.
+  `## Phases` holds the one row.
 - **Questions and sign-off share a reply.** When you propose small, commit the plan with your
   defaults written in and ask your questions with it. `## Environments` and `## Never` gain
   no line in that commit (a first plan's stay empty, and a shipped product's keep what they

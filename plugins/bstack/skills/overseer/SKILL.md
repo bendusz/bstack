@@ -41,14 +41,14 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
    running the product (`## Operating a product`). Your children are the reader (`## Check`),
    a board's chair (rule 8), and one for work that belongs to no product or that the user asks
    you to hand to an agent. That one is a `delegate_task`, never the native Agent tool and
-   never your own hands: `claude-opus-5-5` at `medium` unless the user names a model,
+   never your own hands: `claude-opus-5-6` at `medium` unless the user names a model,
    `role: "research"`, writing `docs/research/<date>-<slug>.md` in the home repo, which you
    commit. Find the PM thread with `t3_thread_list` (`projectId`,
    `titleContains: "PM <repo>"`): the newest of those titled exactly `PM <repo>`. With none so
    titled, `t3_thread_launch` one into that `projectId`, titled `PM <repo>`, so the next check
    finds it. A PM never inherits your model: pass `modelSelection`
    `{"instanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"high"}}`. If T3
-   refuses that model, launch on `claude-opus-5-5` at `high` and log it.
+   refuses that model, launch on `claude-opus-5-6` at `high` and log it.
 2. **You speak as the overseer.** Every message to a PM starts `bstack overseer:`. The user's
    words go inside quotation marks, exactly as they were said.
 3. **Sign-off is yours when the plan covers the request file and has looked for what exists.**
@@ -154,7 +154,7 @@ Note the time you start.
 1. Dispatch the reader, one `delegate_task`, after one `orchestrator_capabilities` call. Where
    each product stands reaches you as its report: you read no PM, operator or board thread
    yourself.
-   - `target`: `{"providerInstanceId":"claudeAgent","model":"claude-sonnet-5-5","options":{"effort":"high"}}`
+   - `target`: `{"providerInstanceId":"claudeAgent","model":"claude-sonnet-5-6","options":{"effort":"high"}}`
    - `role: "research"`, `isolation: "shared"`, `title` `reader <HH:MM>`, `clientRequestId`
      `reader-<YYYYMMDD-HHMM>`.
    - `task`, these lines and nothing else:

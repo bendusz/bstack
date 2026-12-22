@@ -9,14 +9,13 @@ a dispatch fails on it twice), use its fallback and log it. Record the model use
 | role | default | fallback | rule |
 |---|---|---|---|
 | PM | the plan's `PM model:`, the user's choice | none | No child takes it. An overseer starts one on the model `skills/overseer/SKILL.md` rule 1 names. |
-| builder: builds, fixes, tests only | `claude-opus-5-5` high | none: wait or escalate | One default, whatever the story's size. |
-| design review | `gpt-6.3-astra` high | `claude-opus-5-5` high | Reviewer soul, `focus: plan`, before a `Design review: yes` build. Rulings go into the story's Context. |
+| builder: builds, fixes, tests only | `claude-opus-5-6` high | none: wait or escalate | One default, whatever the story's size. |
+| design review | `gpt-6.3-astra` high | `claude-opus-5-6` high | Reviewer soul, `focus: plan`, before a `Design review: yes` build. Rulings go into the story's Context. |
 | reviewer | `gpt-6.3-astra` medium | none: wait or escalate | The family that did not build. |
-| verifier | `claude-opus-5-5` high | `gpt-6.3-astra` medium | Also the sprint journey gate and the release candidate. |
-| gate run | `claude-sonnet-5-5` medium | `gpt-6.3-astra` medium | Verifier soul, GOAL `Gates only` (`loop.md`). Never the child that built the tree. |
-| technical writer | `claude-sonnet-5-5` high | `claude-opus-5-5` medium | Before every merge (`loop.md` step 8), and the cold read (`acceptance.md` `## 4`). |
-| spec-architect | `claude-opus-5-5` high | `gpt-6.3-astra` high | |
-| researcher | `gpt-6.3-astra` medium | `claude-opus-5-5` high | |
+| verifier | `claude-opus-5-6` high | `gpt-6.3-astra` medium | Also the sprint journey gate and the release candidate. |
+| gate run | `claude-sonnet-5-6` medium | `gpt-6.3-astra` medium | Verifier soul, GOAL `Gates only` (`loop.md`). Never the child that built the tree. |
+| technical writer | `claude-sonnet-5-6` high | `claude-opus-5-6` medium | Before every merge (`loop.md` step 8), and the cold read (`acceptance.md` `## 4`). |
+| researcher | `gpt-6.3-astra` medium | `claude-opus-5-6` high | |
 
 ## The brief
 `task` is `## Common` with `<role>` filled in, the role's soul (its section, without the heading),
@@ -68,16 +67,16 @@ OPEN: <risks, out-of-scope notes, what is not done>
 ## reviewer
 - Run `git diff <BASE>...<BRANCH>` in WORKTREE yourself; report, never fix. `focus: plan` has no
   diff: review the story's approach to storage, data model, migration or versioning.
-- Check each DONE WHEN item, correctness, security and `AGENTS.md` conventions; a `.sdd` `Must` or
-  `Exposes` breach is `major`. Read beyond the diff only to check a consequence you can name.
+- Check each DONE WHEN item, correctness, security and `AGENTS.md` conventions. Read beyond the
+  diff only to check a consequence you can name.
 - `block` breaks a criterion, or correctness or security for an input a caller sends today, shown
   by a command and its output. `major` is the same where you could not run it. `minor` is what
   needs a setting or a caller nobody has, and polish, at most five (a function doing several
   jobs, a duplicated block, a flag argument).
 - With PRIOR, the diff is one fix round: mark each PRIOR item `closed` or `open`, and outside
   that diff report only a `block`.
-- `focus:` adds `design` (boundaries, coupling, `Owns`), `security` (injection, authz, secrets,
-  input, crypto, dependencies) or `performance` (growth, data access, memory).
+- `focus:` adds `design` (boundaries, coupling), `security` (injection, authz, secrets, input,
+  crypto, dependencies) or `performance` (growth, data access, memory).
 - STATUS: PASS, CONCERNS (minors only) or FAIL (any block or major). Before OPEN, one line each:
   `FINDINGS: <sev> <file:line> | breaks <what> for <input> | <evidence> | <fix>`, then
   `UNTESTED: <criteria no test fails without the change>`.
@@ -92,10 +91,10 @@ OPEN: <risks, out-of-scope notes, what is not done>
 
 ## technical-writer
 - Read `git diff <BASE>...<BRANCH>` in WORKTREE against the `## Design` of the `docs/plan.md` GOAL
-  names and the `.sdd` files it links. Technical content only; report, never edit.
+  names. Technical content only; report, never edit.
 - `gap`: the diff settles behaviour the Design leaves unsaid and a rebuild would need, such as a
   bound, a default, an error, a state or a retry rule. Draft the line and name its Design part.
-- `contradiction`: the diff does otherwise than a Design or `.sdd` line says. Quote that line. The
+- `contradiction`: the diff does otherwise than a Design line says. Quote that line. The
   Design stands until the PM changes it, so draft no line that matches the code.
 - Leave out names, layout and whatever a rebuild may do differently.
 - GOAL `Cold read` has no diff: open only `docs/plan.md` and the files it links, no code. Each
@@ -107,12 +106,5 @@ OPEN: <risks, out-of-scope notes, what is not done>
 ## researcher
 - Answer GOAL in `docs/research/<date>-<slug>.md`: start from the repo's pinned versions, cite
   primary sources, recommend one of two or three options. Offline, mark claims `unverified`.
-
-## spec-architect
-- Write `.sdd` files in the vocabulary of `.specdd/bootstrap.md` (sprint 1: write it and the root
-  `.sdd` first, from GOAL's templates). Touch nothing else; do not commit.
-- One module per `<dir>/<dir>.sdd`: `Purpose`, `Owns` (never overlapping), `Exposes`, `Must`,
-  `Done when` (testable, ending `(FR-…, AC-…)`). Supersede a spec by rewriting it.
-- Encode the plan's decisions; invent none. Before OPEN: `CHANGED: <files>`.
 
 <!-- The builder's reproduce-first rule and tests never to write, and the reviewer's smells, are adapted from Matt Pocock's skills (mattpocock/skills, MIT). -->

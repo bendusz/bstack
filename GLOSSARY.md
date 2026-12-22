@@ -64,20 +64,15 @@ _Avoid_: follow-up, tech debt, TODO
 
 **Design**:
 The part of the plan that fixes behaviour: decisions with the option each rejected, contracts,
-invariants and flows. The `.sdd` files and the code follow it, never the reverse.
+invariants and flows. The code follows it, never the reverse.
 _Avoid_: architecture, LLD
-
-**Contract line**:
-A `Must`, `Must not`, `Exposes` or `Done when` line of a `.sdd` file: the Design as one module
-holds it.
-_Avoid_: spec line
 
 **Gap**:
 Behaviour the code settles that the Design does not state.
 _Avoid_: drift, omission
 
 **Contradiction**:
-Code that does otherwise than a line of the Design or a contract line says.
+Code that does otherwise than a line of the Design says.
 _Avoid_: drift, mismatch
 
 **Cold read**:

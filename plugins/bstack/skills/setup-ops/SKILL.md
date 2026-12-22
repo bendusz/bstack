@@ -73,7 +73,7 @@ charter already answers.
    `/bstack:operator round` bound to a thread of this project: the rounds get a thread of their
    own. `t3_thread_launch` one into this project, titled `OPS <repo>`, with the message
    `/bstack:operator schedule <minutes>` and `modelSelection`
-   `{"instanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}`: an
+   `{"instanceId":"claudeAgent","model":"claude-opus-5-6","options":{"effort":"high"}}`: an
    operator never inherits your model. The operator schedules its rounds there, and a home
    repo's overseer finds it by that title. Never bind the rounds to this thread or rename it:
    it may be the PM's.

@@ -2,6 +2,9 @@
 # merge-guard.sh: Claude Code PreToolUse hook on Bash (hooks/hooks.json). In a bstack project
 # (docs/approval.json at HEAD) it refuses `git merge … pm/<story>` into a non-story branch unless,
 # for every story operand:
+#   - docs/approval.json at HEAD says `approved`, and the story's record has no `Replaced by:`
+#     line: nothing merges before sign-off or after the product shipped, nor a story that
+#     another has replaced;
 #   - its pm-exec records `gates: PASS <sha>` and `verifier: PASS <sha>` (or exactly `WAIVED`
 #     with a verifier row in the plan's ## Waivers), each a full commit id on the branch, and no
 #     commit after it (merges compared with their first parent) touches anything but PM records;
@@ -31,6 +34,11 @@
 # shell's -c, `git pull` or a git alias.
 # A `git merge` with no operand merges the branch's upstream, and is checked as that branch; so
 # are `@{u}` and `-`. An upstream that is several branches at once is refused.
+# A merge that names anything but a story branch, such as a commit id, a tag or FETCH_HEAD, is
+# refused when it would bring in work that only a story branch holds, here or on a remote, even
+# with the gates recorded; so is one whose operand git cannot resolve yet.
+# It does not check story work brought in by cherry-pick, rebase, reset, branch -f or a fetch
+# refspec, nor a name that an earlier command in the same call moves onto story work.
 # A message is data: what -m, --message, --title or --body are given, and the body of a heredoc
 # that feeds `git` itself or a `$(cat <<…)` given to one of those options, decide nothing,
 # whatever words they hold. Any other heredoc may feed a shell and is read as commands.
@@ -198,8 +206,9 @@ bstack() { [ "$1" = "?" ] || git -C "$1" cat-file -e HEAD:docs/approval.json 2>/
 
 # For each `git … merge …`: print "<repo dir>\t<operand>" for every operand that names a story
 # branch, "?<operand>" for one it cannot read, "+<operand>" for any other operand of a merge
-# that names a story, and "=<operand>" for one that names a branch by another way: `@{u}`,
-# `@{-1}` for `-`, and `@{upstream}` for a merge with no operand at all.
+# that names a story, and "=<operand>" for every operand of a merge that names none, which
+# story_of looks up: `@{u}`, `@{-1}` for `-`, `@{upstream}` for a merge with no operand at all,
+# a commit id, a tag or another branch.
 # It also prints "!\tindirect" when a command runs through eval, xargs, a shell's -c, `git pull`
 # or a git alias, and "!\tredirect" when one names git's own repository options. Those are read
 # word by word: a message, and what log.sh or notify.sh are given, is prose and decides neither.
@@ -274,8 +283,7 @@ scan() {
           *'$'*|*'`'*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;
           pm/*|refs/heads/pm/*) printf '%s\t%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;
           */pm/S[0-9]*) printf '%s\t?%s\t%s\n' "$g" "$w" "$moved"; story=1 ;;   # a remote's copy of a story
-          *'@{'*) refs+=("$w"); extra+=("$w") ;;
-          *) extra+=("$w") ;;
+          *) extra+=("$w"); refs+=("$w") ;;
         esac
       done
       if [ "$story" = 1 ] && [ "${#extra[@]}" -gt 0 ]; then printf '%s\t+%s\t%s\n' "$g" "${extra[0]}" "$moved"; fi
@@ -325,35 +333,62 @@ if [[ $found == *'!'$'\t'moved* ]]; then   # a HEAD-moving word anywhere in the 
   byref=$(printf '%s\n' "$byref" | awk 'BEGIN { FS = OFS = "\t" } NF { $3 = 1; print }')
 fi
 
+# Count the commits that only story branches hold: reachable from a pm/ branch or tag, here or
+# on a remote, and from no other branch. Excluding the operand as well lowers the count exactly
+# when it would bring in some of that work. A story that a remote's other branches already
+# hold, as after a pull request merged, is not counted.
+story_count() {
+  local repo=$1 moved=$2; shift 2
+  # After a checkout the current HEAD may be the very story about to be merged.
+  [ "$moved" = 1 ] || set -- HEAD "$@"
+  git -C "$repo" rev-list --count --branches='pm/*' --remotes='*/pm/*' --tags='pm/*' \
+    --not --exclude='pm/*' --branches --exclude='*/pm/*' --remotes "$@" 2>/dev/null
+}
+
 # story_of <repo dir> <operand> <1 if HEAD moves first>: the local story branch that an operand
-# given by reference means, as its full ref, or nothing when it is no story.
+# means, as its full ref, or nothing when it is no story. An operand that is no story branch
+# and would still bring in story work is refused here.
 story_of() {
-  local g=$1 op=$2 cur ups full
+  local g=$1 op=$2 cur='' ups full before after
   if [ "$g" = "?" ]; then
     bstack "$cwd" && block "cannot tell which repository the merge of '$op' runs in; write the cd or -C path out"
     return 0
   fi
   git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || return 0
   bstack "$g" || return 0
-  if [ "$3" = 1 ]; then   # HEAD moves first, so what the operand means is not known yet
+  if [ "$3" = 0 ]; then
+    cur=$(git -C "$g" symbolic-ref --short -q HEAD)
+    case $cur in pm/*) return 0 ;; esac
+    case $op in "@{u}"|"@{upstream}")
+      if [ -n "$cur" ] && [ "$(git -C "$g" config --get-all "branch.$cur.merge" 2>/dev/null | grep -c .)" -gt 1 ]; then
+        block "this merge takes the upstream of $cur, which is several branches at once; name the one branch you merge"
+      fi ;;
+    esac
+    full=$(git -C "$g" rev-parse --symbolic-full-name "$op" 2>/dev/null) || full=''
+    case $full in
+      refs/heads/pm/S[0-9]*) printf '%s' "$full"; return 0 ;;
+      refs/remotes/*/pm/S[0-9]*) block "this merge takes '$op', which is ${full#refs/remotes/}, a remote's copy of a story; merge the local pm/<story> branch by name" ;;
+    esac
+  elif [[ $op == *'@{'* ]]; then   # HEAD moves first, so what the operand means is not known yet
     ups=$(git -C "$g" config --get-regexp '^branch\..*\.merge$' 2>/dev/null)
     if [[ $op == *'@{-'* ]] || grep -qE ' (refs/heads/)?pm/S[0-9]' <<< "$ups"; then
       block "a merge of '$op' after a command that moves HEAD, where it may mean a story branch; name what you merge"
     fi
     return 0
   fi
-  cur=$(git -C "$g" symbolic-ref --short -q HEAD)
-  case $cur in pm/*) return 0 ;; esac
-  case $op in "@{u}"|"@{upstream}")
-    if [ -n "$cur" ] && [ "$(git -C "$g" config --get-all "branch.$cur.merge" 2>/dev/null | grep -c .)" -gt 1 ]; then
-      block "this merge takes the upstream of $cur, which is several branches at once; name the one branch you merge"
-    fi ;;
-  esac
-  full=$(git -C "$g" rev-parse --symbolic-full-name "$op" 2>/dev/null) || return 0
-  case $full in
-    refs/heads/pm/S[0-9]*) printf '%s' "$full" ;;
-    refs/remotes/*/pm/S[0-9]*) block "this merge takes '$op', which is ${full#refs/remotes/}, a remote's copy of a story; merge the local pm/<story> branch by name" ;;
-  esac
+  # Whatever else it names: a commit id, a tag, another branch, FETCH_HEAD.
+  if [ "$op" = FETCH_HEAD ] && [[ $cmd =~ (^|[^A-Za-z0-9_-])fetch([^A-Za-z0-9_-]|$) ]]; then
+    block "FETCH_HEAD after a fetch in the same call is not known yet; fetch first, then merge in a separate call"
+  fi
+  if ! git -C "$g" rev-parse -q --verify "$op^{commit}" >/dev/null 2>&1; then
+    # no upstream, no previous branch: git refuses that itself. Only the three forms scan() writes.
+    case $op in "@{u}"|"@{upstream}"|"@{-1}") return 0 ;; esac
+    block "cannot read what '$op' is in this repository; if an earlier command in the call fetches or makes it, merge in a separate call"
+  fi
+  if ! before=$(story_count "$g" "$3") || ! after=$(story_count "$g" "$3" "$op^{commit}"); then
+    block "cannot read the history of '$op'; merge the local pm/<story> branch by name"
+  fi
+  [ "$before" = "$after" ] || block "'$op' brings in story work; merge the local pm/<story> branch by name"
 }
 while IFS=$'\t' read -r gd b mv; do
   [ -n "$gd" ] || continue
@@ -416,9 +451,11 @@ check() { # check <repo dir> <operand as written> <1 if an earlier command in th
   git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || block "$g is not a git repository; check the cd or -C path"
   bstack "$g" || return 0   # not a bstack project
   [ "$3" = 1 ] && block "a story merge after a command that moves HEAD; switch, then merge in a separate call"
-  local cur story file meta tags exec gates ver rev wri extra plan phase size cap need rounds capn names
+  local cur story file meta tags exec gates ver rev wri extra plan phase size cap need rounds capn names appr
   cur=$(git -C "$g" symbolic-ref --short -q HEAD)
   case $cur in pm/*) return 0 ;; esac   # bringing a story branch up to date is not a story merge
+  appr=$(git -C "$g" show HEAD:docs/approval.json 2>/dev/null | tr -d '\n' | sed -nE 's/.*"status" *: *"([^"]*)".*/\1/p')
+  [ "$appr" = approved ] || block "docs/approval.json says '${appr:-nothing}', not 'approved': a story merges only under a signed-off plan"
   case $br in
     "?"*) block "cannot read the merge operand '${br#?}'; write the branch name out, as the local pm/<story> branch" ;;
     "+"*) block "a story merge that also names '${br#+}': a story merges alone, so that what was gated is all that comes in" ;;
@@ -436,6 +473,8 @@ check() { # check <repo dir> <operand as written> <1 if an earlier command in th
     story=docs/stories/${br#pm/}.md
   fi
   file=$(git -C "$g" show "HEAD:$story")
+  appr=$(grep -m1 '^Replaced by:' <<< "$file")
+  [ -z "$appr" ] || block "$id was replaced ($appr); merge the story that replaced it"
   meta=$(printf '%s\n' "$file" | grep -m1 'pm-meta:' | sed -nE 's/.*pm-meta: *(\{[^}]*\}).*/\1/p')
   tags=$(printf '%s' "$meta" | sed -nE 's/.*"tags": *\[([^]]*)\].*/\1/p')
   exec=$(printf '%s\n' "$file" | grep -m1 'pm-exec:')

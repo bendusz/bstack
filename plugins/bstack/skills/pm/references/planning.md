@@ -69,9 +69,9 @@ with one story (`phases.md` `## Size`). Nothing is built before sign-off.
 ## 3. Write the plan
 - Create `docs/plan.md` from `<plugin>/templates/plan.md.template`, replacing its comments.
 - `## Design` is the low-level design: decisions with the option each rejected, contracts,
-  state and invariants, and flows that end in the main failure and its recovery. The `.sdd`
-  files and the code follow it, never the reverse. It is what remains as the platform's
-  documentation, so the technical writer holds every merge to it (`loop.md` step 8).
+  state and invariants, and flows that end in the main failure and its recovery. The code
+  follows it, never the reverse. It is what remains as the platform's documentation, so the
+  technical writer holds every merge to it (`loop.md` step 8).
 - **Look before you build.** A plan of more than one story gets one researcher dispatch before
   you present it, key `plan-libraries-<k>`. You cannot ask about a library you do not know
   exists, so the question is the whole Design: GOAL `For each part the Design of docs/plan.md
@@ -98,7 +98,6 @@ with one story (`phases.md` `## Size`). Nothing is built before sign-off.
   `Phase:` is the phase the user picked, and `prod` and `expansion` bring in `release.md`, at full size.
   `## Colleagues` and `## Known limits` start empty.
 - `## Waivers` starts empty. A row is the only way to waive what the references require.
-- `Skeleton:` stays `none` unless the user opts into SpecDD; then `specdd` (`skeleton.md`).
 - The Stories table's `covers` column names the IDs each story satisfies. Traceability maps every
   `FR-` and `AC-` to at least one story and flags any that has none.
 - Plan the app-driving check. When the product is something a person or a client drives (a UI, a
@@ -168,8 +167,7 @@ found wrong goes through this path, never drip-fed into a running story:
 2. **Classify,** and apply the change at the highest level it touches, then let it flow down:
    - Spec-level, product intent changed: update `docs/spec.md`, then re-derive the plan and stories.
    - Plan-level, scope, design, stories or priorities: update the plan's Scope, Design, Stories
-     table and Traceability, then every affected story file. With a skeleton, the story names
-     each `.sdd` contract line its builder is to change.
+     table and Traceability, then every affected story file.
    - Story-level, a criteria tweak inside the agreed scope: update just the story file.
 
    Rewrite or delete in place. A dropped requirement goes, with its rows and any story never
@@ -200,14 +198,11 @@ found wrong goes through this path, never drip-fed into a running story:
 
 ## 5. Scaffold, after sign-off
 Follow `scaffold.md` for whatever is absent, on the integration branch. Before its commit:
-- With `Skeleton: specdd`, add the SpecDD line held in the `AGENTS.md.template` comment,
-  uncommented, to the project `AGENTS.md` Conventions.
 - A script that runs the project is a child's to write and lives tracked in `ops/pm/`, never in
   `tmp/` or untracked.
 
 ## 6. Decompose
-With `Skeleton: specdd`, run `skeleton.md` for the sprint first. Decompose one sprint at a time,
-before its first claim.
+Decompose one sprint at a time, before its first claim.
 - **Sprints.** Each delivers something valuable on its own; later sprints build on earlier ones.
 - **Slices.** Each story is a thin vertical slice: one behaviour through every layer it needs
   (interface, logic, storage, test), shown working by its own verification command. Fold a

@@ -10,8 +10,8 @@ User-visible: <yes|no>  <!-- yes: the criteria include the parity check or a jou
 
 ## Context (self-contained)
 <facts a cold builder needs that are absent from AGENTS.md: the source files, symbols, interfaces
-and conventions to inspect; with a skeleton, the .sdd files this story implements. When a complete
-inventory matters, name the exact search that finds it.>
+and conventions to inspect. When a complete inventory matters, name the exact search that finds
+it.>
 
 ## Acceptance criteria (testable)
 <!-- REQUIRED: each criterion names its proof, which becomes a DONE WHEN line in the brief. -->

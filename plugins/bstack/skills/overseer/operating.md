@@ -10,7 +10,7 @@ exactly `OPS <repo>`. One without that commit is not set up for operation: say t
 - A request to run or use the product goes to that thread with `t3_thread_send`:
   `bstack overseer: The user's request, word for word: "<request>".` With no such thread,
   `t3_thread_launch` one into the product's `projectId`, titled `OPS <repo>`, with `modelSelection`
-  `{"instanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` and
+  `{"instanceId":"claudeAgent","model":"claude-opus-5-6","options":{"effort":"high"}}` and
   `/bstack:operator` before that text. Log it; it gets no request file.
 - What an operator says is read at the check. An `## Ask first` yes, a charter change, a
   `FIX NEEDED` and an `INCIDENT` are the user's alone (rule 5): list each under `Needs you` as

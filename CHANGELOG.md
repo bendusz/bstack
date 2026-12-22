@@ -3,14 +3,47 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
-## 2.6.0 - 2026-12-19
+## 2.6.0 - 2026-12-22
 
-Thirteen sentences leave the skills because the roles do the same without them. Nothing a role
-does changes. Forty of the older scenarios in `docs/evals.md` were run again on this tree, each
-with its own sentence cut and nothing else changed. A sentence went only when its scenario
-passed twice without it and once more with every cut applied.
+Thirteen sentences leave the skills because the roles do the same without them, and SpecDD, the
+optional skeleton, leaves the plugin. The Claude roles move to Opus 5.6 and Sonnet 5.6, and the
+merge guard closes four ways a story could merge unchecked. Forty of the older scenarios in
+`docs/evals.md` were run again on this tree, each with its own sentence cut and nothing else
+changed. A sentence went only when its scenario passed twice without it and once more with
+every cut applied.
+
+**Models**
+- `claude-opus-5-6` takes every place `claude-opus-5-5` had, and `claude-sonnet-5-6` every place
+  `claude-sonnet-5-5` had: the roles and their fallbacks, the board's sponsor, the
+  overseer's children and reader, and the operator's thread. Each effort stays as it was.
+- The board's chair moves from `claude-opus-5-5` to `claude-fable-5-2`, still at medium.
+
+**Guards**
+- The merge guard refuses a merge that brings in story work under any name but the story
+  branch's: a commit id, full or short, a tag, `FETCH_HEAD`. It counts the commits that only
+  `pm/` branches hold, here or on a remote, and refuses whatever would bring one in, even
+  partway along a branch and even with the gates recorded. Merge the local `pm/<story>` branch
+  by name. A name git cannot resolve yet is refused as well, and so is `FETCH_HEAD` after a
+  fetch in the same call: fetch first, then merge in a separate call.
+- It refuses a story merge unless `docs/approval.json` says `approved`, and a story whose record
+  has a `Replaced by:` line. Before, a pending or shipped plan and a replaced story could merge
+  on the records they still held.
+- The plan template's `## Never` line for `rm` also refuses a delete of everything in the home
+  folder or on the disk (`~/*`, `$HOME/*`, `/*`), and `${HOME}`. Before, only the folder itself
+  matched.
+- `loop.md` steps 2 and 4 check scope with `git diff --no-renames`, so a file moved into
+  `touches` is also listed under the path it left.
 
 **What went**
+- SpecDD. It was off by default, needed the `specdd` package from outside, and repeated what
+  the plan's `## Design` and a story's `touches` already hold. With it go `/bstack:skeleton`,
+  `references/skeleton.md`, the spec-architect role with its soul, its dispatch budget in
+  `check.sh` and the `design` dispatch role, the three SpecDD templates, the plan's `Skeleton:`
+  line, the SpecDD comment in `AGENTS.md.template`, and every `.sdd` clause in the reviewer's
+  and the technical writer's souls, `planning.md`, `loop.md`, `phases.md`, the story template
+  and the glossary, which loses "contract line". The Design is the one contract, and the
+  technical writer holds each merge to it as before. S26 in `docs/evals.md` no longer asks the
+  replacement story to name a contract line.
 - `planning.md`: the bullet on `## Acceptance`, which the plan template already carries, and
   "or that the report found none" in the Decisions row.
 - `loop.md` and `roles.md`: the rule that sends back a reply without its closing lines. The PM
@@ -43,9 +76,28 @@ passed twice without it and once more with every cut applied.
   model, a whole step or what a script enforces. That is a judgement, not a result.
 - Each run is one fresh agent on `claude-opus-5-5` reading the plugin and a described
   situation. No run was a live session, and no Codex or Antigravity child was run.
+- Twelve of the thirteen cuts were run once more on `claude-opus-5-6` at high, on the tree as
+  released, and all twelve passed; the thirteenth rule left with SpecDD. No other row was run
+  on `claude-opus-5-6`, and none on `claude-sonnet-5-6`. The results in `docs/evals.md` name
+  the models they were run on.
+- The merge guard's new checks are tested against throwaway repositories, not in a live
+  project. It still does not see a name that an earlier command in the same call moves onto
+  story work, nor a cherry-pick, rebase, reset, `branch -f` or fetch refspec.
+- No scenario was run for SpecDD's removal. It takes an option out and adds no rule.
 
 **Upgrading**
-- Nothing to do. No file a project holds changes shape, and no script changed.
+- A plan that says `Skeleton: specdd`: the line is ignored from now on, and so is
+  `Skeleton: none`. Delete it when you next edit the plan. The project's `.sdd` files and its
+  `.specdd/` folder are ordinary files now, to keep or delete as you like: no role writes them,
+  and no reviewer or technical writer holds a diff to them. The plan's `## Design` is the
+  contract. If you delete them, take the line that tells every child to read
+  `.specdd/bootstrap.md` out of the project's `AGENTS.md` too.
+- A plan keeps the `## Never` lines it was signed off with. To take the wider `rm` line, replace
+  yours with the template's, in the plan and in the project's `AGENTS.md`, and commit it
+  yourself: the ops guard refuses an agent's commit that takes a line out of that list.
+- A merge the guard now refuses says why and what to do: a record that is not `approved`, a
+  replaced story, or story work named by a commit id or a tag.
+- No other file a project holds changes shape.
 
 ## 2.5.1 - 2026-12-17
 

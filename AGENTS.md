@@ -13,8 +13,8 @@ scripts and two hooks.
 ## Layout
 - `plugins/bstack/skills/<name>/SKILL.md`: every skill, invoked as `/bstack:<name>`.
   - Role skills make the session a role and hold its soul in their body. `pm` is the project
-    manager, with eleven `references/` (planning, phases, scaffold, loop, roles, host, state,
-    retro, skeleton, and acceptance and release, loaded only when a release is cut). `overseer` runs a home
+    manager, with ten `references/` (planning, phases, scaffold, loop, roles, host, state,
+    retro, and acceptance and release, loaded only when a release is cut). `overseer` runs a home
     repo over several product repositories; `skills/overseer/reader.md` holds the soul, the
     reading and the report of the reader, the child that reads the products for it, and
     `skills/overseer/board.md` how it convenes and closes a board meeting by dispatching the
@@ -23,7 +23,7 @@ scripts and two hooks.
     and uses a product that is built, inside the charter under its `docs/ops/`.
   - Setup skills prepare a folder and take on no role: `setup-project`, `setup-home` and
     `setup-ops`.
-  - The other entry points are resume, doctor, retro, codex, skeleton and board. `board` keeps
+  - The other entry points are resume, doctor, retro, codex and board. `board` keeps
     its chair and member souls and each seat's stake in `skills/board/souls.md`, which the chair
     child reads; a seat's model is in the board's `SKILL.md`.
 - `plugins/bstack/templates/`: the artifacts the skills create in a project or a home repo.
@@ -33,8 +33,9 @@ scripts and two hooks.
 - `plugins/bstack/scripts/scan-secrets.sh`: blocks token formats in added lines; the project's
   pre-push hook and the PM's merge-time check.
 - `plugins/bstack/scripts/merge-guard.sh`, run by `hooks/hooks.json` on every Bash call: refuses
-  a story merge without the recorded gates, review, verifier and technical writer that the
-  plan's phase asks for, or on a red integration gate.
+  a story merge without sign-off, without the recorded gates, review, verifier and technical
+  writer that the plan's phase asks for, or on a red integration gate, and a merge that brings
+  in story work under any other name, such as a commit id.
 - `plugins/bstack/scripts/notify.sh`: sends one line to the channels in the user's own notify
   file, which sits outside every repository. The roles call it when work stops on the user.
 - `plugins/bstack/scripts/ops-guard.sh`, run by the same hook file: refuses a command that the
@@ -76,7 +77,7 @@ scripts and two hooks.
   Code substitutes it. References and templates write `<plugin>`, which every skill defines, and so does
   `overseer/board.md`; `souls.md`, `reader.md`, `operating.md` and `stalled.md` name no plugin path.
 - Every model id in the plugin and the README is in `check.sh`'s pinned list: full ids such as
-  `claude-opus-5-5`, never a moving alias.
+  `claude-opus-5-6`, never a moving alias.
 - Every T3 tool the plugin or the README names is in `check.sh`'s pinned list too. A name with
   an underscore in backticks is one of those tools or one of the record fields listed beside
   them, so a misspelt tool fails the check instead of the agent that reaches it.

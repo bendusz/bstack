@@ -25,7 +25,6 @@
   it. Clean up only what your task touches. Only `docs/log.md` is chronological. `tmp/` is
   untracked scratch: read it only when the task names it.
 <only rules that differ from the language or framework default>
-<!-- with Skeleton: specdd, add: Before working here, read .specdd/bootstrap.md and treat .sdd files as source-adjacent contracts. -->
 
 ## Gotchas
 <anything non-obvious a contributor must know>

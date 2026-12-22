@@ -13,7 +13,6 @@
 - Size: <full | small>  <!-- default full. small is one story with one review, ended by the user's walk: references/phases.md ## Size -->
 - At the cap: <ask | one more | carry>  <!-- an open major after the phase's fix rounds: ask the user, take one more round and then ask, or merge and list it under Known limits. A block always asks. Default ask. -->
 - Integration branch: <main>  <!-- the branch every story branch is cut from and merged back into -->
-- Skeleton: <specdd | none>  <!-- default none; specdd writes .sdd contracts per sprint before decomposition -->
 - Between sprints: <pause | autonomous>  <!-- default pause: report after each retro and wait -->
 
 ## Phases
@@ -40,7 +39,7 @@
      are the proposal. Add what destroys data where the table says something runs. No line at
      all is an answer too. -->
 - `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*|["']?\+[^ ;&|]+)([ ;&|)]|$)`: a forced push rewrites what others have
-- `rm +(-[a-zA-Z-]+ +)+["']?(/|~|\$HOME)/?["']?([ ;&|)]|$)`: deletes the home folder or the whole disk
+- `rm +(-[a-zA-Z-]+ +)+["']?(/|~|\$HOME|\$\{HOME\})["']?/?\*?["']?([ ;&|)]|$)`: deletes the home folder or the whole disk, or everything in either
 
 ## Scope
 <!-- the current phase's scope; be explicit about what you are not doing -->
@@ -65,10 +64,10 @@
 ## Design
 <!-- The build's low-level design and, once delivery ends, the platform's documentation. Write
      behaviour a cold builder can implement and a verifier can test: "retry three times inside
-     the caller's deadline, never a validation failure", not "use retries". Link a schema, a
-     .sdd file or the spec instead of copying it. Size it to the risk: a small change may need
-     one contract and one flow. Add Security, Capacity, Migration and rollback or Operations
-     only for a risk you can name. -->
+     the caller's deadline, never a validation failure", not "use retries". Link a schema or
+     the spec instead of copying it. Size it to the risk: a small change may need one contract
+     and one flow. Add Security, Capacity, Migration and rollback or Operations only for a risk
+     you can name. -->
 <the stack and the shape, in a few lines>
 
 ### Decisions

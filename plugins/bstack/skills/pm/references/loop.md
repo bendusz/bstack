@@ -40,8 +40,8 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
      `pm/<id>-<slug>-tests`. Record its thread, branch and worktree in `pm-exec` and commit them,
      so a resume can find it (`state.md` `## Resume`); status stays `claimed`.
    - Its COMMIT is the tests commit; no copy is needed. Check that it touched only test files
-     (`git diff --name-only <integration>...<tests sha>`) and that CRITERIA report them unmet for
-     the stated reason.
+     (`git diff --no-renames --name-only <integration>...<tests sha>`) and that CRITERIA report
+     them unmet for the stated reason.
    - Otherwise send a correction to its `thread` (`t3_thread_send`). Each correction is a fix
      round under the step 6 cap: increment `rounds`, commit and log it first; status stays
      `claimed`. At the cap, or on `STATUS: blocked`, go to step 10.
@@ -53,11 +53,11 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    `<id>-builder-<round>`, BRANCH `pm/<id>-<slug>`. Mark `building` with `thread` the new
    `childThreadId`, `branch` set and `worktree` empty, so no tests-stage coordinates survive.
    On `STATUS: done`, record its BRANCH/WORKTREE line and mark `built`; `blocked` or `partial`
-   goes to step 10 or a fix round. A `blocked` that says the Design or a `.sdd` contract line is
-   wrong is yours to rule on, as a change after sign-off (`planning.md`). If the build is
-   interrupted while `worktree` is empty, `t3_thread_send` its `thread` asking for
-   `git rev-parse --show-toplevel` and `git branch --show-current`, record both, then tell it to
-   continue (`host.md` `## Messaging`).
+   goes to step 10 or a fix round. A `blocked` that says the Design is wrong is yours to rule
+   on, as a change after sign-off (`planning.md`). If the build is interrupted while `worktree`
+   is empty, `t3_thread_send` its `thread` asking for `git rev-parse --show-toplevel` and
+   `git branch --show-current`, record both, then tell it to continue (`host.md`
+   `## Messaging`).
 
 4. **Gate.** Dispatch a gate run on the recorded worktree, never on the builder's word: its
    CHECKS are a claim, the gate run's are the evidence. A gate that cannot start because the
@@ -65,7 +65,8 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    still cannot start is red. A check that fails, then passes on a rerun, is still a Fix item,
    with the failed run's text; if it timed out while other builders ran, also cut to one
    builder at a time (Rules, Caps). Then check scope, with git alone:
-   - `git diff --name-only <integration>...<branch>` stays inside `pm-meta.touches`.
+   - `git diff --no-renames --name-only <integration>...<branch>` stays inside
+     `pm-meta.touches`. With `--no-renames` a moved file is listed under both its paths.
    - After step 2, `git -C <worktree> diff --name-only <tests sha>..HEAD -- <test paths>` prints
      nothing.
    A red gate, a path outside `touches` or an edited acceptance test is a Fix item (step 6).

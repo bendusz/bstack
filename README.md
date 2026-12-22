@@ -16,7 +16,7 @@ itself: it plans, dispatches, rules on what comes back, records and merges.
 bstack leans on how T3 behaves
 (where it puts a worktree, what a child's result carries, how a reused request key answers).
 Dispatch and messaging were last checked against T3 Code 0.1.9 nightly on 2026-11-10, and the
-model ids against `orchestrator_capabilities` on 2026-12-15; the worktree behaviour on 2026-11-07; a child dispatching its own children, which the
+model ids against `orchestrator_capabilities` on 2026-12-22; the worktree behaviour on 2026-11-07; a child dispatching its own children, which the
 board's chair relies on, on 2026-11-11; a thread launched into a nested project reading the
 parent folder's `CLAUDE.md` but not the `AGENTS.md` it imports, which the home repo relies on, on
 2026-11-17.
@@ -50,10 +50,12 @@ suite) can be waived only by a row in the plan's `## Waivers` table, which the r
 every sprint.
 
 Where a machine can check a rule, a script does:
-- **Merge guard.** A Claude Code hook refuses `git merge … pm/<story>` unless the story records
-  the passing gates, review, verifier and technical writer its plan's phase asks for, at the branch head, the integration gate
-  is not red, and it merges one story at a time. Only you can switch it off, by starting Claude
-  Code with `BSTACK_NO_ENFORCE=1`.
+- **Merge guard.** A Claude Code hook refuses `git merge … pm/<story>` unless the plan is signed
+  off, the story records the passing gates, review, verifier and technical writer its plan's
+  phase asks for, at the branch head, the integration gate is not red, and it merges one story
+  at a time. It refuses a story that another has replaced, and a merge of anything else, such
+  as a commit id or a tag, that would bring in story work, even with the gates recorded. Only
+  you can switch it off, by starting Claude Code with `BSTACK_NO_ENFORCE=1`.
 - **Ops guard.** A second hook refuses any command that a repository lists under `## Never`,
   in its plan while it is built and in `docs/ops/charter.md` once it is operated, in every
   Claude Code session working there or reaching into it from another folder. It also refuses an agent's commit that takes a line out of that list, and a
@@ -192,7 +194,7 @@ answer is a machine you name or `none`. The table goes into the plan and the pro
 agents read this rule; no hook enforces it.
 
 With it you agree what no agent ever runs there, the plan's `## Never`. The PM proposes a forced
-push (`--force`, `-f` or a `+` before the refspec; a push with a lease is yours to add), a recursive delete of your home folder or disk, and a line for whatever destroys data
+push (`--force`, `-f` or a `+` before the refspec; a push with a lease is yours to add), a recursive delete of your home folder or disk or of everything in either, and a line for whatever destroys data
 where you said something runs. Each line is a pattern, and the ops guard refuses a command that
 matches one. The lines go into the project's `AGENTS.md` as well, with their reasons, for the
 children no hook covers. No line at all is an answer too, and a plan written before 2.3.0 has
@@ -233,18 +235,17 @@ comes to you.
 
 | Role | Does | Default (fallback) |
 |---|---|---|
-| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-5` high (none) |
-| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-5` high) |
+| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-6` high (none) |
+| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-6` high) |
 | reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.3-astra` medium, the family that did not build (none) |
-| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-5` high (Codex `gpt-6.3-astra` medium) |
-| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-5` medium (Codex `gpt-6.3-astra` medium) |
-| technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-5` high (`claude-opus-5-5` medium) |
-| researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-5` high) |
-| spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-5` high (Codex `gpt-6.3-astra` high) |
+| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-6` high (Codex `gpt-6.3-astra` medium) |
+| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-6` medium (Codex `gpt-6.3-astra` medium) |
+| technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-6` high (`claude-opus-5-6` medium) |
+| researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-6` high) |
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
-overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-5` high), and its reader on
-`claude-sonnet-5-5` high. An operator's thread is started on `claude-opus-5-5` high, by setup
+overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-6` high), and its reader on
+`claude-sonnet-5-6` high. An operator's thread is started on `claude-opus-5-6` high, by setup
 and by the overseer alike. No role runs above high effort by default; the board's Codex seat
 sits at xhigh.
 
@@ -264,7 +265,6 @@ made it that role. A child has only what its dispatch carries.
 | verifier | [`## verifier`](plugins/bstack/skills/pm/references/roles.md#verifier). A gate run uses it too | In the brief, after `## Common` |
 | technical writer | [`## technical-writer`](plugins/bstack/skills/pm/references/roles.md#technical-writer) | In the brief, after `## Common` |
 | researcher | [`## researcher`](plugins/bstack/skills/pm/references/roles.md#researcher) | In the brief, after `## Common` |
-| spec-architect | [`## spec-architect`](plugins/bstack/skills/pm/references/roles.md#spec-architect) | In the brief, after `## Common` |
 | board chair | [`## Chair soul`](plugins/bstack/skills/board/souls.md#chair-soul), with [`## Holding the meeting`](plugins/bstack/skills/board/souls.md#holding-the-meeting) below it | The chair reads the file itself, from the path in its task |
 | board sponsor, engineering, customer, operations | One [`## Member soul`](plugins/bstack/skills/board/souls.md#member-soul) for all four, with the seat's name and its line of [`## Stakes`](plugins/bstack/skills/board/souls.md#stakes) filled in | The chair puts it in each seat's task |
 
@@ -285,13 +285,12 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 | `/bstack:doctor` | Check the T3 host, the toolchain, the project's gates, Codex, `log.sh`, the secret scan, the merge guard, project hygiene, what the ops guard refuses and whether a notify channel is set. Where a repository is set up for operation, check the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is running and each product is visible to it. |
 | `/bstack:retro` | Run the sprint boundary's cross-story review and retrospective. |
 | `/bstack:codex` | `review` a commit, worktree, branch or codebase with Codex, or `ask` it a question. |
-| `/bstack:skeleton` | Write or extend the SpecDD skeleton for a sprint. |
 | `/bstack:board` | Convene the board: a 0-10 status score with recommendations, or `ask` it a question. |
 
 ## The board
 
 `/bstack:board` seats four stakeholders, each a T3 child of its own, on its seat's model: a **sponsor**
-(`claude-opus-5-5`, high), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
+(`claude-opus-5-6`, high), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
 (`claude-fable-5-2`, medium) and an **operations** lead (Antigravity `gemini-4-neon`, high, or
 Codex `gpt-6.3-astra`, xhigh, where Neon is not installed), who runs what ships. With no arguments they score how well placed the project is to reach
 its next milestone, from 0 to 10, and recommend what to do; `/bstack:board ask <question>` puts a
@@ -301,7 +300,7 @@ They write their first statements without seeing each other's. In a second round
 other three, with the scores removed, and holds or changes its own. The board's score is the median,
 shown with all four, and dissent stays on the record.
 
-A fifth child chairs (`claude-opus-5-5`, medium). It runs the gates once for everyone, writes the
+A fifth child chairs (`claude-fable-5-2`, medium). It runs the gates once for everyone, writes the
 brief, holds both rounds, tallies and writes the minutes, and it has no vote. The session that
 convenes the meeting hands the chair a stamp, the baseline and the seats, and gets back the verdict
 in about twenty lines. So a PM in the middle of a sprint spends almost none of its context on the
@@ -421,9 +420,9 @@ what is true now: when something changes, the PM and its children rewrite or del
 instead of adding a note beside it, and the project's `AGENTS.md` says so. `docs/log.md` is the
 decision log, one timestamped line per decision with the why, appended only through the bundled
 `scripts/log.sh` and committed with the PM's next commit. A thread keeps the bstack version it
-started with: after an upgrade, `log.sh` says so on every call until you carry on in a new thread. SpecDD is optional and off by default:
-opt in during planning and each sprint gets its `.sdd` contracts before any code. Projects started
-on 0.29 or earlier: see the 0.30.0 entry in [CHANGELOG.md](CHANGELOG.md) for cleanup commands.
+started with: after an upgrade, `log.sh` says so on every call until you carry on in a new thread.
+Projects started on 0.29 or earlier: see the 0.30.0 entry in [CHANGELOG.md](CHANGELOG.md) for
+cleanup commands.
 
 ## poteto
 
@@ -436,7 +435,7 @@ present and works without them. See [`plugins/poteto/README.md`](plugins/poteto/
 
 GPL-3.0-or-later; see [LICENSE](LICENSE). Copyright (c) 2026 bendusz. `poteto` stays under MIT.
 
-What bstack writes into your project is yours. The plan, spec, stories, `AGENTS.md`, retros,
-board minutes and `.sdd` files it creates from its templates are your work, under whatever licence
-your project uses. The pre-push hook is an untracked local copy of `scan-secrets.sh`; it is not
+What bstack writes into your project is yours. The plan, spec, stories, `AGENTS.md`, retros and
+board minutes it creates from its templates are your work, under whatever licence your project
+uses. The pre-push hook is an untracked local copy of `scan-secrets.sh`; it is not
 part of your repository.

@@ -27,8 +27,8 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
   - Antigravity: `{"providerInstanceId":"antigravity","model":"<id>","options":{"thought_level":"<level>"}}`
   - Always set Codex `reasoningEffort`: T3's per-model default can be `low`.
 - `role` is `implementation` for a builder, `test` for a tests-only builder, the verifier and a gate run,
-  `review` for a reviewer, a technical writer or a board member, `research` for a researcher, `design` for the
-  spec-architect, `general` for the board's chair.
+  `review` for a reviewer, a technical writer or a board member, `research` for a researcher,
+  `general` for the board's chair.
 - `clientRequestId` is `<story-id>-<role>-<round>`, for example `S1-2-builder-0` or
   `S1-2-reviewer-1`. Reuse a key only to retry a dispatch whose response was lost: T3 returns
   the original child. It never restarts one; continue a cancelled child as `## Messaging` says.

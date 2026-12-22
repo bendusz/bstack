@@ -163,6 +163,29 @@ git switch -q main
 M="git merge --no-ff pm/S1-1-a"
 expect "guard: other commands pass" 0 "" hook "$mg" "git status"
 expect "guard: no gates record blocks" 2 "no 'gates: PASS" hook "$mg" "$M"
+byname="brings in story work; merge the local pm/<story> branch by name"
+short=$(git rev-parse --short "$head1")
+expect "guard: a story tip by sha blocks" 2 "$byname" hook "$mg" "git merge $head1"
+expect "guard: a short story sha blocks" 2 "$byname" hook "$mg" "git merge $short"
+expect "guard: an expression on a story sha blocks" 2 "$byname" hook "$mg" "git merge $short^0"
+expect "guard: a story sha after cd blocks" 2 "$byname" hook "$work" "cd mg && git merge $head1"
+expect "guard: a story sha with -C blocks" 2 "$byname" hook "$work" "git -C mg merge $head1"
+expect "guard: a story sha as the message passes" 0 "" hook "$mg" "git merge -m $head1 main"
+expect "guard: a sha already in HEAD passes" 0 "" hook "$mg" "git merge $(git rev-parse main)"
+git tag rc-try "$head1"
+expect "guard: a tag on story work blocks" 2 "$byname" hook "$mg" "git merge rc-try"
+git tag -d rc-try > /dev/null
+expect "guard: a name git cannot resolve yet blocks" 2 "cannot read what 'no-such-ref' is" hook "$mg" "git fetch origin && git merge no-such-ref"
+expect "guard: a merge with no upstream is git's to refuse" 0 "" hook "$mg" "git merge"
+expect "guard: any other @{ name git cannot resolve blocks" 2 "cannot read what 'rc-try@{1}' is" hook "$mg" "git merge rc-try@{1}"
+expect "guard: FETCH_HEAD after a fetch in the same call blocks" 2 "FETCH_HEAD after a fetch" hook "$mg" "git fetch origin feature && git merge FETCH_HEAD"
+git update-ref refs/remotes/origin/main "$head1"
+expect "guard: a story the remote's main already holds passes" 0 "" hook "$mg" "git merge --ff-only origin/main"
+git update-ref -d refs/remotes/origin/main
+branch pm/S1-8-r; echo remote > src/r.txt; commit "a story only a remote holds"; rsha=$(git rev-parse HEAD)
+git switch -q main; git update-ref refs/remotes/origin/pm/S1-8-r "$rsha"; git branch -q -D pm/S1-8-r
+expect "guard: a story only a remote holds blocks by sha" 2 "$byname" hook "$mg" "git merge $rsha"
+git update-ref -d refs/remotes/origin/pm/S1-8-r
 expect "guard: 'command git merge' is checked" 2 "no 'gates: PASS" hook "$mg" "command $M"
 expect "guard: a merge in a subshell is checked" 2 "no 'gates: PASS" hook "$mg" "(git merge pm/S1-1-a)"
 expect "guard: a split-quoted branch is checked" 2 "no 'gates: PASS" hook "$mg" "git merge \"pm/\"S1-1-a"
@@ -170,6 +193,18 @@ expect "guard: a JSON-escaped slash is decoded first" 2 "no 'gates: PASS" hookra
 expect "guard: an operand it cannot read blocks" 2 "write the branch name out" hook "$mg" "git merge \"\$BR\""
 exec_line "PASS $head1" "PASS $head1"
 expect "guard: gates and verifier at the head pass" 0 "" hook "$mg" "$M"
+expect "guard: even a gated story by sha blocks" 2 "$byname" hook "$mg" "git merge $head1"
+echo '{"status":"pending","approved_at":null,"plan_commit":null,"approved_by":null}' > docs/approval.json; commit "the plan is pending again"
+expect "guard: a plan that is not signed off blocks" 2 "says 'pending', not 'approved'" hook "$mg" "$M"
+printf '{\n  "status": "shipped",\n  "shipped_sha": "%s"\n}\n' "$head1" > docs/approval.json; commit "shipped, on several lines"
+expect "guard: a shipped record blocks, read across lines" 2 "says 'shipped', not 'approved'" hook "$mg" "$M"
+echo '{"approved":true}' > docs/approval.json; commit "a record with no status"
+expect "guard: a record with no status blocks" 2 "says 'nothing', not 'approved'" hook "$mg" "$M"
+echo '{"status":"approved"}' > docs/approval.json; commit "approved again"
+expect "guard: the approved record lets it through again" 0 "" hook "$mg" "$M"
+printf 'Replaced by: S1-9\n' >> docs/stories/S1-1-a.md; commit "S1-1 is replaced"
+expect "guard: a replaced story blocks, whatever it recorded" 2 "S1-1 was replaced (Replaced by: S1-9)" hook "$mg" "$M"
+sed -i.bak '/^Replaced by:/d' docs/stories/S1-1-a.md; rm -f docs/stories/S1-1-a.md.bak; commit "S1-1 stands again"
 expect "guard: a quoted message naming pm/ still finds the branch" 0 "" hook "$mg" "$M -m \"feat: merge pm/S1-1-a\""
 expect "guard: a message that says pull is no git pull" 0 "" hook "$mg" "$M -m \"feat(sync): pull latest metrics\""
 expect "guard: a message that says eval and bash -c runs neither" 0 "" hook "$mg" "$M -m \"feat(expr): add eval, run it with bash -c\""
@@ -181,6 +216,8 @@ expect "guard: a one-word message that says eval passes" 0 "" hook "$mg" "$M -m 
 expect "guard: a one-word message that names a HEAD move passes" 0 "" hook "$mg" "$M -m reset"
 git switch -q pm/S1-1-a; echo "- J1 label wording" > docs/acceptance-differences.md; commit "accept a difference"; git switch -q main
 expect "guard: recording an accepted difference keeps the shas valid" 0 "" hook "$mg" "$M"
+expect "guard: a sha partway along the story blocks" 2 "$byname" hook "$mg" "git merge $head1"
+expect "guard: a sha expression reaching into a story blocks" 2 "$byname" hook "$mg" "git merge $(git rev-parse pm/S1-1-a)~1"
 git switch -q pm/S1-1-a; mkdir -p docs/board; echo "# Board status" > docs/board/20261118-151500-status.md; commit "board minutes"; git switch -q main
 expect "guard: board minutes keep the shas valid" 0 "" hook "$mg" "$M"
 git switch -q pm/S1-1-a; echo "# Completion report" > docs/completion-report.md; commit "completion report"; git switch -q main
@@ -292,6 +329,7 @@ expect "guard: a -C path that is no repository blocks" 2 "is not a git repositor
 expect "guard: an unreadable cd blocks" 2 "cannot tell which repository" hook "$work" "cd \"\$REPO\" && git merge pm/S1-1-a"
 git switch -q pm/S1-1-a
 expect "guard: switching and merging in one call blocks" 2 "moves HEAD" hook "$mg" "git switch main && $M"
+expect "guard: checkout main then a story sha blocks" 2 "$byname" hook "$mg" "git checkout main && git merge $head1"
 expect "guard: a story name through sh -c blocks" 2 "plain git merge" hook "$mg" "sh -c 'git merge pm/S1-1-a'"
 expect "guard: a shell flag group with c blocks" 2 "plain git merge" hook "$work" "cd $mg && bash -lc 'git merge pm/S1-1-a'"
 expect "guard: a HEAD move in any position blocks" 2 "moves HEAD" hook "$mg" "if git checkout main; then git merge pm/S1-1-a; fi"
@@ -315,6 +353,10 @@ expect "guard: a branch with pull in its name is not git pull" 2 "no local branc
 expect "guard: the story is found from a subdirectory" 2 "not on pm/S1-1-a" hook "$mg/src" "$M"
 git init -q ../plain && git -C ../plain commit -q --allow-empty -m x
 expect "guard: a repository without bstack passes" 0 "" hook "$work/plain" "git merge pm/S9-9-x"
+git -C ../plain switch -q -c pm/S9-9-x
+git -C ../plain commit -q --allow-empty -m story
+plainsha=$(git -C ../plain rev-parse HEAD); git -C ../plain switch -q -
+expect "guard: a story sha outside bstack passes" 0 "" hook "$work/plain" "git merge $plainsha"
 expect "guard: sh -c outside a bstack project passes" 0 "" hook "$work/plain" "sh -c 'git merge pm/S9-9-x'"
 expect "guard: the doctor's probe is refused anywhere" 2 "the user's switch" hook "$work" "BSTACK_NO_ENFORCE=1 git merge pm/S0-0-doctor"
 cd "$work/repo" || exit 2
@@ -370,6 +412,7 @@ chmod +x "$work/bin-nodiff/git"
 expect "guard: a comparison git cannot make blocks the merge" 2 "cannot compare main with pm/S1-1-a" hook "$mgp" "$M" PATH="$work/bin-nodiff:$PATH"
 printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = rev-list ] && exit 128; done\nexec "%s" "$@"\n' "$(command -v git)" > "$work/bin-nodiff/git"
 expect "guard: a history git cannot read blocks the merge" 2 "cannot read the history" hook "$mgp" "$M" PATH="$work/bin-nodiff:$PATH"
+expect "guard: unreadable history for a sha blocks" 2 "cannot read the history" hook "$mgp" "git merge $ph" PATH="$work/bin-nodiff:$PATH"
 plan expansion ask
 expect "guard: the same story at full size needs the verifier" 2 "no 'verifier: PASS" hook "$mgp" "$M"
 plan poc ask small
@@ -379,6 +422,16 @@ printf '# Plan\n\n## Overview\n- Size: small-scale data, two tables\n\n## Delive
 commit "plan: prod, full, with the word small in the overview"
 pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""
 expect "guard: the word small in another line does not make the plan small" 2 "no 'verifier: PASS" hook "$mgp" "$M"
+branch feed; echo other > src/other; commit other; other=$(git rev-parse HEAD)
+git branch deadbeef; git switch -q main
+expect "guard: an ordinary sha passes" 0 "" hook "$mgp" "git merge $other"
+expect "guard: a four-letter hex branch passes" 0 "" hook "$mgp" "git merge feed"
+expect "guard: a longer hex branch passes" 0 "" hook "$mgp" "git merge deadbeef"
+branch pm/S1-2-b
+expect "guard: another story's sha into a story passes" 0 "" hook "$mgp" "git merge $ph"
+git switch -q pm/S1-1-a; git merge -q --no-edit feed; git switch -q main
+expect "guard: an ordinary sha merged into a story passes" 0 "" hook "$mgp" "git merge $other"
+expect "guard: the story merge commit by sha blocks" 2 "$byname" hook "$mgp" "git merge $(git rev-parse pm/S1-1-a)"
 cd "$mg" || exit 2
 
 # --- merge-guard.sh: what a merge names, the plan's section and the story's record ---
@@ -500,7 +553,7 @@ git config --unset branch.main.merge; git config --unset branch.main.remote
 
 # --- ledger.sh (in the merge-guard repository, where S1-1 has a pm-exec) ---
 cd "$mg" || exit 2
-W="builder=claude-opus-5-5:14m reviewer=gpt-6.3-astra:6m"
+W="builder=claude-opus-5-6:14m reviewer=gpt-6.3-astra:6m"
 printf '# S1-3: a again\nReplaces: S1-1\n<!-- pm-exec: {"status":"merged","rounds":2} -->\n' > docs/stories/S1-3-a.md
 printf '# S1-4: a, third try\nReplaces: S1-3\n<!-- pm-exec: {"status":"merged","rounds":1} -->\n' > docs/stories/S1-4-a.md
 expect "ledger: appends a row" 0 "" bash "$ledger" S1-1 merged 0 0 1 "$W" "12->30"
@@ -740,7 +793,7 @@ expect "ops guard: a plan with no Never section passes" 0 "" ohook "$ogp" "git p
 {
   printf '\n## Never\n<!-- What no agent runs here. -->\n'
   printf -- '- `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*|["'"'"']?\\+[^ ;&|]+)([ ;&|)]|$)`: a forced push rewrites what others have\n'
-  printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME)/?["'"'"']?([ ;&|)]|$)`: deletes the home folder or the disk\n'
+  printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME|\\$\\{HOME\\})["'"'"']?/?\\*?["'"'"']?([ ;&|)]|$)`: deletes the home folder or the disk\n'
   printf '\n## Scope\n- `git status`: listed after the section, so not refused\n'
 } >> docs/plan.md; commit "plan with Never"
 expect "ops guard: a plan's list refuses a forced push and names the plan" 2 "ogp/docs/plan.md. No agent runs this here" ohook "$ogp" "git push --force origin main"
@@ -762,6 +815,18 @@ expect "ops guard: a recursive delete of the home folder is refused" 2 "under ##
 expect "ops guard: a quoted \$HOME is the home folder" 2 "under ## Never" ohook "$ogp" 'rm -fr "$HOME"'
 expect "ops guard: a stray space after / is refused" 2 "under ## Never" ohook "$ogp" "rm -rf / tmp/build"
 expect "ops guard: a delete below a folder passes" 0 "" ohook "$ogp" "rm -rf ./build /tmp/x ~/code/x"
+expect "ops guard: everything in the home folder is the home folder" 2 "under ## Never" ohook "$ogp" "rm -rf ~/*"
+expect "ops guard: everything on the disk is the disk" 2 "under ## Never" ohook "$ogp" "rm -rf /*"
+expect "ops guard: everything below a folder passes" 0 "" ohook "$ogp" "rm -rf /tmp/build/* ~/code/x/*"
+printf 'rm -rf /*\nrm -rf ~/*\nrm -rf $HOME/*\nrm -rf ${HOME}\nrm -rf "$HOME"/*\nrm -rf "${HOME}/"\nrm -rf /tmp/build/*\nrm -rf ~/code/x\n' > "$work/try-rm.txt"
+expect "ops guard: the plan template's list refuses everything on the disk" 0 'refused  rm -rf /*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and everything in the home folder" 0 'refused  rm -rf ~/*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and everything under \$HOME" 0 'refused  rm -rf $HOME/*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and \$HOME in braces" 0 'refused  rm -rf ${HOME}  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and a star after the quoted \$HOME" 0 'refused  rm -rf "$HOME"/*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and the braces in quotes" 0 'refused  rm -rf "${HOME}/"  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and leaves everything below a folder" 0 'allowed  rm -rf /tmp/build/*' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and a folder below the home folder" 0 'allowed  rm -rf ~/code/x' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
 expect "ops guard: a list after the plan's section is not a refusal" 0 "" ohook "$ogp" "git status"
 expect "ops guard: --list prints the plan's patterns" 0 'push( +' bash "$opsguard" --list
 git switch -q -c pm/S1-1-a; mkdir src && echo x > src/a.txt && commit "story work"
