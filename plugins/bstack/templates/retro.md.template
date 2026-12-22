@@ -23,7 +23,7 @@
 - <missing Context> · action: <next sprint's stories | none>
 
 ## What earned nothing
-- <gate, review or step> · cost: <rounds or minutes> · decision: <keep | drop> (the user's)
+- <gate, review or step> · cost: <rounds or dispatches> · decision: <keep | drop> (the user's)
 
 ## Waivers and pending rules
 | item | kind (waiver or pending rule) | cost seen so far | user's answer |

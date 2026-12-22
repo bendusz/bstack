@@ -175,8 +175,7 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
      `## Trade-offs`, `## Blast radius`, `## Verification` (every command and result, the gates
      and verifier shas).
    - Mark `merged` in its own commit, `chore(<id>): merged`, with the ledger row staged:
-     `bash "<plugin>/scripts/ledger.sh" <id> merged <review-driven rounds> <blocked+partial replies> <reruns> "<role>=<model>:<min>m …" <parity|n/a>`.
-     Minutes come from each child's run in `t3_thread_read`.
+     `bash "<plugin>/scripts/ledger.sh" <id> merged <review-driven rounds> <blocked+partial replies> <reruns> "<role>=<model> …" <parity|n/a>`.
    - The gates passed on this tree at the `gates` sha, so no child runs them again. Show it
      with git: `git diff --no-renames --name-only <gates sha> HEAD` lists only PM records
      (`state.md`) and `.scan-secrets-allow`. Then write `docs/gate.txt`,
