@@ -40,8 +40,8 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
      `pm/<id>-<slug>-tests`. Record its thread, branch and worktree in `pm-exec` and commit them,
      so a resume can find it (`state.md` `## Resume`); status stays `claimed`.
    - Its COMMIT is the tests commit; no copy is needed. Check that it touched only test files
-     (`git diff --name-only <integration>...<tests sha>`) and that CRITERIA report them unmet for
-     the stated reason.
+     (`git diff --no-renames --name-only <integration>...<tests sha>`) and that CRITERIA report
+     them unmet for the stated reason.
    - Otherwise send a correction to its `thread` (`t3_thread_send`). Each correction is a fix
      round under the step 6 cap: increment `rounds`, commit and log it first; status stays
      `claimed`. At the cap, or on `STATUS: blocked`, go to step 10.
@@ -65,7 +65,8 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    still cannot start is red. A check that fails, then passes on a rerun, is still a Fix item,
    with the failed run's text; if it timed out while other builders ran, also cut to one
    builder at a time (Rules, Caps). Then check scope, with git alone:
-   - `git diff --name-only <integration>...<branch>` stays inside `pm-meta.touches`.
+   - `git diff --no-renames --name-only <integration>...<branch>` stays inside
+     `pm-meta.touches`. With `--no-renames` a moved file is listed under both its paths.
    - After step 2, `git -C <worktree> diff --name-only <tests sha>..HEAD -- <test paths>` prints
      nothing.
    A red gate, a path outside `touches` or an edited acceptance test is a Fix item (step 6).

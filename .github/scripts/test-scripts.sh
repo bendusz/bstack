@@ -172,6 +172,18 @@ expect "guard: a story sha after cd blocks" 2 "$byname" hook "$work" "cd mg && g
 expect "guard: a story sha with -C blocks" 2 "$byname" hook "$work" "git -C mg merge $head1"
 expect "guard: a story sha as the message passes" 0 "" hook "$mg" "git merge -m $head1 main"
 expect "guard: a sha already in HEAD passes" 0 "" hook "$mg" "git merge $(git rev-parse main)"
+git tag rc-try "$head1"
+expect "guard: a tag on story work blocks" 2 "$byname" hook "$mg" "git merge rc-try"
+git tag -d rc-try > /dev/null
+expect "guard: a name git cannot resolve yet blocks" 2 "cannot read what 'no-such-ref' is" hook "$mg" "git fetch origin && git merge no-such-ref"
+expect "guard: a merge with no upstream is git's to refuse" 0 "" hook "$mg" "git merge"
+git update-ref refs/remotes/origin/main "$head1"
+expect "guard: a story the remote's main already holds passes" 0 "" hook "$mg" "git merge --ff-only origin/main"
+git update-ref -d refs/remotes/origin/main
+branch pm/S1-8-r; echo remote > src/r.txt; commit "a story only a remote holds"; rsha=$(git rev-parse HEAD)
+git switch -q main; git update-ref refs/remotes/origin/pm/S1-8-r "$rsha"; git branch -q -D pm/S1-8-r
+expect "guard: a story only a remote holds blocks by sha" 2 "$byname" hook "$mg" "git merge $rsha"
+git update-ref -d refs/remotes/origin/pm/S1-8-r
 expect "guard: 'command git merge' is checked" 2 "no 'gates: PASS" hook "$mg" "command $M"
 expect "guard: a merge in a subshell is checked" 2 "no 'gates: PASS" hook "$mg" "(git merge pm/S1-1-a)"
 expect "guard: a split-quoted branch is checked" 2 "no 'gates: PASS" hook "$mg" "git merge \"pm/\"S1-1-a"
@@ -180,6 +192,17 @@ expect "guard: an operand it cannot read blocks" 2 "write the branch name out" h
 exec_line "PASS $head1" "PASS $head1"
 expect "guard: gates and verifier at the head pass" 0 "" hook "$mg" "$M"
 expect "guard: even a gated story by sha blocks" 2 "$byname" hook "$mg" "git merge $head1"
+echo '{"status":"pending","approved_at":null,"plan_commit":null,"approved_by":null}' > docs/approval.json; commit "the plan is pending again"
+expect "guard: a plan that is not signed off blocks" 2 "says 'pending', not 'approved'" hook "$mg" "$M"
+printf '{\n  "status": "shipped",\n  "shipped_sha": "%s"\n}\n' "$head1" > docs/approval.json; commit "shipped, on several lines"
+expect "guard: a shipped record blocks, read across lines" 2 "says 'shipped', not 'approved'" hook "$mg" "$M"
+echo '{"approved":true}' > docs/approval.json; commit "a record with no status"
+expect "guard: a record with no status blocks" 2 "says 'nothing', not 'approved'" hook "$mg" "$M"
+echo '{"status":"approved"}' > docs/approval.json; commit "approved again"
+expect "guard: the approved record lets it through again" 0 "" hook "$mg" "$M"
+printf 'Replaced by: S1-9\n' >> docs/stories/S1-1-a.md; commit "S1-1 is replaced"
+expect "guard: a replaced story blocks, whatever it recorded" 2 "S1-1 was replaced (Replaced by: S1-9)" hook "$mg" "$M"
+sed -i.bak '/^Replaced by:/d' docs/stories/S1-1-a.md; rm -f docs/stories/S1-1-a.md.bak; commit "S1-1 stands again"
 expect "guard: a quoted message naming pm/ still finds the branch" 0 "" hook "$mg" "$M -m \"feat: merge pm/S1-1-a\""
 expect "guard: a message that says pull is no git pull" 0 "" hook "$mg" "$M -m \"feat(sync): pull latest metrics\""
 expect "guard: a message that says eval and bash -c runs neither" 0 "" hook "$mg" "$M -m \"feat(expr): add eval, run it with bash -c\""
@@ -768,7 +791,7 @@ expect "ops guard: a plan with no Never section passes" 0 "" ohook "$ogp" "git p
 {
   printf '\n## Never\n<!-- What no agent runs here. -->\n'
   printf -- '- `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*|["'"'"']?\\+[^ ;&|]+)([ ;&|)]|$)`: a forced push rewrites what others have\n'
-  printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME)/?["'"'"']?([ ;&|)]|$)`: deletes the home folder or the disk\n'
+  printf -- '- `rm +(-[a-zA-Z-]+ +)+["'"'"']?(/|~|\\$HOME|\\$\\{HOME\\})["'"'"']?/?\\*?["'"'"']?([ ;&|)]|$)`: deletes the home folder or the disk\n'
   printf '\n## Scope\n- `git status`: listed after the section, so not refused\n'
 } >> docs/plan.md; commit "plan with Never"
 expect "ops guard: a plan's list refuses a forced push and names the plan" 2 "ogp/docs/plan.md. No agent runs this here" ohook "$ogp" "git push --force origin main"
@@ -790,6 +813,18 @@ expect "ops guard: a recursive delete of the home folder is refused" 2 "under ##
 expect "ops guard: a quoted \$HOME is the home folder" 2 "under ## Never" ohook "$ogp" 'rm -fr "$HOME"'
 expect "ops guard: a stray space after / is refused" 2 "under ## Never" ohook "$ogp" "rm -rf / tmp/build"
 expect "ops guard: a delete below a folder passes" 0 "" ohook "$ogp" "rm -rf ./build /tmp/x ~/code/x"
+expect "ops guard: everything in the home folder is the home folder" 2 "under ## Never" ohook "$ogp" "rm -rf ~/*"
+expect "ops guard: everything on the disk is the disk" 2 "under ## Never" ohook "$ogp" "rm -rf /*"
+expect "ops guard: everything below a folder passes" 0 "" ohook "$ogp" "rm -rf /tmp/build/* ~/code/x/*"
+printf 'rm -rf /*\nrm -rf ~/*\nrm -rf $HOME/*\nrm -rf ${HOME}\nrm -rf "$HOME"/*\nrm -rf "${HOME}/"\nrm -rf /tmp/build/*\nrm -rf ~/code/x\n' > "$work/try-rm.txt"
+expect "ops guard: the plan template's list refuses everything on the disk" 0 'refused  rm -rf /*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and everything in the home folder" 0 'refused  rm -rf ~/*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and everything under \$HOME" 0 'refused  rm -rf $HOME/*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and \$HOME in braces" 0 'refused  rm -rf ${HOME}  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and a star after the quoted \$HOME" 0 'refused  rm -rf "$HOME"/*  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and the braces in quotes" 0 'refused  rm -rf "${HOME}/"  by' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and leaves everything below a folder" 0 'allowed  rm -rf /tmp/build/*' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
+expect "ops guard: and a folder below the home folder" 0 'allowed  rm -rf ~/code/x' bash "$opsguard" --try "$work/try-rm.txt" "$tpl"
 expect "ops guard: a list after the plan's section is not a refusal" 0 "" ohook "$ogp" "git status"
 expect "ops guard: --list prints the plan's patterns" 0 'push( +' bash "$opsguard" --list
 git switch -q -c pm/S1-1-a; mkdir src && echo x > src/a.txt && commit "story work"

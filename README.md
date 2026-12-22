@@ -50,11 +50,12 @@ suite) can be waived only by a row in the plan's `## Waivers` table, which the r
 every sprint.
 
 Where a machine can check a rule, a script does:
-- **Merge guard.** A Claude Code hook refuses `git merge … pm/<story>` unless the story records
-  the passing gates, review, verifier and technical writer its plan's phase asks for, at the branch head, the integration gate
-  is not red, and it merges one story at a time. It refuses a merge by commit id that brings in
-  story work, even with the gates recorded. Only you can switch it off, by starting Claude
-  Code with `BSTACK_NO_ENFORCE=1`.
+- **Merge guard.** A Claude Code hook refuses `git merge … pm/<story>` unless the plan is signed
+  off, the story records the passing gates, review, verifier and technical writer its plan's
+  phase asks for, at the branch head, the integration gate is not red, and it merges one story
+  at a time. It refuses a story that another has replaced, and a merge of anything else, such
+  as a commit id or a tag, that would bring in story work, even with the gates recorded. Only
+  you can switch it off, by starting Claude Code with `BSTACK_NO_ENFORCE=1`.
 - **Ops guard.** A second hook refuses any command that a repository lists under `## Never`,
   in its plan while it is built and in `docs/ops/charter.md` once it is operated, in every
   Claude Code session working there or reaching into it from another folder. It also refuses an agent's commit that takes a line out of that list, and a
@@ -193,7 +194,7 @@ answer is a machine you name or `none`. The table goes into the plan and the pro
 agents read this rule; no hook enforces it.
 
 With it you agree what no agent ever runs there, the plan's `## Never`. The PM proposes a forced
-push (`--force`, `-f` or a `+` before the refspec; a push with a lease is yours to add), a recursive delete of your home folder or disk, and a line for whatever destroys data
+push (`--force`, `-f` or a `+` before the refspec; a push with a lease is yours to add), a recursive delete of your home folder or disk or of everything in either, and a line for whatever destroys data
 where you said something runs. Each line is a pattern, and the ops guard refuses a command that
 matches one. The lines go into the project's `AGENTS.md` as well, with their reasons, for the
 children no hook covers. No line at all is an answer too, and a plan written before 2.3.0 has

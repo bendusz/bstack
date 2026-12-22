@@ -16,9 +16,21 @@ passed twice without it and once more with every cut applied.
   overseer's children and reader, and the operator's thread. Each effort stays as it was.
 - The board's chair moves from `claude-opus-5-5` to `claude-fable-5-2`, still at medium.
 
-**Merge guard**
-- The guard refuses a merge by commit id that brings in story work, even partway along the
-  branch and even with the gates recorded. Merge the local `pm/<story>` branch by name.
+**Guards**
+- The merge guard refuses a merge that brings in story work under any name but the story
+  branch's: a commit id, full or short, a tag, `FETCH_HEAD`. It counts the commits that only
+  `pm/` branches hold, here or on a remote, and refuses whatever would bring one in, even
+  partway along a branch and even with the gates recorded. Merge the local `pm/<story>` branch
+  by name. A name git cannot resolve yet is refused as well: fetch first, then merge in a
+  separate call.
+- It refuses a story merge unless `docs/approval.json` says `approved`, and a story whose record
+  has a `Replaced by:` line. Before, a pending or shipped plan and a replaced story could merge
+  on the records they still held.
+- The plan template's `## Never` line for `rm` also refuses a delete of everything in the home
+  folder or on the disk (`~/*`, `$HOME/*`, `/*`), and `${HOME}`. Before, only the folder itself
+  matched.
+- `loop.md` steps 2 and 4 check scope with `git diff --no-renames`, so a file moved into
+  `touches` is also listed under the path it left.
 
 **What went**
 - `planning.md`: the bullet on `## Acceptance`, which the plan template already carries, and

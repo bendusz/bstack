@@ -40,7 +40,7 @@
      are the proposal. Add what destroys data where the table says something runs. No line at
      all is an answer too. -->
 - `git +([^;&|]* +)?push( +[^;&|]*)? +(--force|-[a-zA-Z]*f[a-zA-Z]*|["']?\+[^ ;&|]+)([ ;&|)]|$)`: a forced push rewrites what others have
-- `rm +(-[a-zA-Z-]+ +)+["']?(/|~|\$HOME)/?["']?([ ;&|)]|$)`: deletes the home folder or the whole disk
+- `rm +(-[a-zA-Z-]+ +)+["']?(/|~|\$HOME|\$\{HOME\})["']?/?\*?["']?([ ;&|)]|$)`: deletes the home folder or the whole disk, or everything in either
 
 ## Scope
 <!-- the current phase's scope; be explicit about what you are not doing -->
