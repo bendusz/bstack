@@ -98,7 +98,7 @@ section() { awk -v h="## $1" '$0==h{f=1;next} /^## |^<!--/{f=0} f' "$refs/roles.
 hdr=$(awk '/^BRIEF /{f=1} f{print} /^PRIOR:/{exit}' "$refs/roles.md")
 common=$(section Common | wc -c | tr -d ' ')
 for pair in builder:2005:PRIOR reviewer:2200:PRIOR verifier:1744:PRIOR \
-            researcher:1055:'BASE|TOUCHES|PRIOR' spec-architect:1354:'PRIOR' \
+            researcher:1055:'BASE|TOUCHES|PRIOR' \
             technical-writer:1950:'TOUCHES|OUT OF SCOPE|PRIOR'; do
   role=${pair%%:*}; rest=${pair#*:}; max=${rest%%:*}; drop=${rest#*:}
   soul=$(section "$role" | wc -c | tr -d ' ')

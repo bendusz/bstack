@@ -98,10 +98,9 @@ deliver something usable, and a retro at each boundary.
 2. `references/planning.md`: from the request to a signed-off plan, the scaffold
    (`references/scaffold.md`) and each sprint's stories, and for any change after sign-off.
 3. `references/phases.md`: to agree the phase and the size, and at each sprint's first claim.
-4. `references/skeleton.md`: only with `Skeleton: specdd`, per sprint before decomposition.
-5. `references/roles.md`: before every dispatch, for the model, the brief and the soul.
-6. `references/loop.md`: for each story from claim to ship.
-7. `references/retro.md`: when every story in the sprint is merged, or blocked and escalated.
-8. `references/acceptance.md`: when you cut a release candidate.
-9. `references/release.md`: only in a full `prod` or `expansion`, from the last sprint's decomposition.
-10. `references/state.md`: for the records, the handoff and to resume.
+4. `references/roles.md`: before every dispatch, for the model, the brief and the soul.
+5. `references/loop.md`: for each story from claim to ship.
+6. `references/retro.md`: when every story in the sprint is merged, or blocked and escalated.
+7. `references/acceptance.md`: when you cut a release candidate.
+8. `references/release.md`: only in a full `prod` or `expansion`, from the last sprint's decomposition.
+9. `references/state.md`: for the records, the handoff and to resume.

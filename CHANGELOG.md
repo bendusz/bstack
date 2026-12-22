@@ -3,12 +3,14 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
-## 2.6.0 - 2026-12-19
+## 2.6.0 - 2026-12-22
 
-Thirteen sentences leave the skills because the roles do the same without them. Nothing a role
-does changes. Forty of the older scenarios in `docs/evals.md` were run again on this tree, each
-with its own sentence cut and nothing else changed. A sentence went only when its scenario
-passed twice without it and once more with every cut applied.
+Thirteen sentences leave the skills because the roles do the same without them, and SpecDD, the
+optional skeleton, leaves the plugin. The Claude roles move to Opus 5.6 and Sonnet 5.6, and the
+merge guard closes four ways a story could merge unchecked. Forty of the older scenarios in
+`docs/evals.md` were run again on this tree, each with its own sentence cut and nothing else
+changed. A sentence went only when its scenario passed twice without it and once more with
+every cut applied.
 
 **Models**
 - `claude-opus-5-6` takes every place `claude-opus-5-5` had, and `claude-sonnet-5-6` every place
@@ -33,6 +35,15 @@ passed twice without it and once more with every cut applied.
   `touches` is also listed under the path it left.
 
 **What went**
+- SpecDD. It was off by default, needed the `specdd` package from outside, and repeated what
+  the plan's `## Design` and a story's `touches` already hold. With it go `/bstack:skeleton`,
+  `references/skeleton.md`, the spec-architect role with its soul, its dispatch budget in
+  `check.sh` and the `design` dispatch role, the three SpecDD templates, the plan's `Skeleton:`
+  line, the SpecDD comment in `AGENTS.md.template`, and every `.sdd` clause in the reviewer's
+  and the technical writer's souls, `planning.md`, `loop.md`, `phases.md`, the story template
+  and the glossary, which loses "contract line". The Design is the one contract, and the
+  technical writer holds each merge to it as before. S26 in `docs/evals.md` no longer asks the
+  replacement story to name a contract line.
 - `planning.md`: the bullet on `## Acceptance`, which the plan template already carries, and
   "or that the report found none" in the Decisions row.
 - `loop.md` and `roles.md`: the rule that sends back a reply without its closing lines. The PM
@@ -67,9 +78,21 @@ passed twice without it and once more with every cut applied.
   situation. No run was a live session, and no Codex or Antigravity child was run.
 - No scenario was run on `claude-opus-5-6` or `claude-sonnet-5-6`. The results in
   `docs/evals.md` name the models they were run on.
+- No scenario was run for SpecDD's removal. It takes an option out and adds no rule.
 
 **Upgrading**
-- Nothing to do. No file a project holds changes shape, and no script changed.
+- A plan that says `Skeleton: specdd`: the line is ignored from now on, and so is
+  `Skeleton: none`. Delete it when you next edit the plan. The project's `.sdd` files and its
+  `.specdd/` folder are ordinary files now, to keep or delete as you like: no role writes them,
+  and no reviewer or technical writer holds a diff to them. The plan's `## Design` is the
+  contract. If you delete them, take the line that tells every child to read
+  `.specdd/bootstrap.md` out of the project's `AGENTS.md` too.
+- A plan keeps the `## Never` lines it was signed off with. To take the wider `rm` line, replace
+  yours with the template's, in the plan and in the project's `AGENTS.md`, and commit it
+  yourself: the ops guard refuses an agent's commit that takes a line out of that list.
+- A merge the guard now refuses says why and what to do: a record that is not `approved`, a
+  replaced story, or story work named by a commit id or a tag.
+- No other file a project holds changes shape.
 
 ## 2.5.1 - 2026-12-17
 

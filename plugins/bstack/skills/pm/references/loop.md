@@ -53,11 +53,11 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    `<id>-builder-<round>`, BRANCH `pm/<id>-<slug>`. Mark `building` with `thread` the new
    `childThreadId`, `branch` set and `worktree` empty, so no tests-stage coordinates survive.
    On `STATUS: done`, record its BRANCH/WORKTREE line and mark `built`; `blocked` or `partial`
-   goes to step 10 or a fix round. A `blocked` that says the Design or a `.sdd` contract line is
-   wrong is yours to rule on, as a change after sign-off (`planning.md`). If the build is
-   interrupted while `worktree` is empty, `t3_thread_send` its `thread` asking for
-   `git rev-parse --show-toplevel` and `git branch --show-current`, record both, then tell it to
-   continue (`host.md` `## Messaging`).
+   goes to step 10 or a fix round. A `blocked` that says the Design is wrong is yours to rule
+   on, as a change after sign-off (`planning.md`). If the build is interrupted while `worktree`
+   is empty, `t3_thread_send` its `thread` asking for `git rev-parse --show-toplevel` and
+   `git branch --show-current`, record both, then tell it to continue (`host.md`
+   `## Messaging`).
 
 4. **Gate.** Dispatch a gate run on the recorded worktree, never on the builder's word: its
    CHECKS are a claim, the gate run's are the evidence. A gate that cannot start because the

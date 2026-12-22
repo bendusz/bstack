@@ -242,7 +242,6 @@ comes to you.
 | gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-6` medium (Codex `gpt-6.3-astra` medium) |
 | technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-6` high (`claude-opus-5-6` medium) |
 | researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-6` high) |
-| spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-6` high (Codex `gpt-6.3-astra` high) |
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
 overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-6` high), and its reader on
@@ -266,7 +265,6 @@ made it that role. A child has only what its dispatch carries.
 | verifier | [`## verifier`](plugins/bstack/skills/pm/references/roles.md#verifier). A gate run uses it too | In the brief, after `## Common` |
 | technical writer | [`## technical-writer`](plugins/bstack/skills/pm/references/roles.md#technical-writer) | In the brief, after `## Common` |
 | researcher | [`## researcher`](plugins/bstack/skills/pm/references/roles.md#researcher) | In the brief, after `## Common` |
-| spec-architect | [`## spec-architect`](plugins/bstack/skills/pm/references/roles.md#spec-architect) | In the brief, after `## Common` |
 | board chair | [`## Chair soul`](plugins/bstack/skills/board/souls.md#chair-soul), with [`## Holding the meeting`](plugins/bstack/skills/board/souls.md#holding-the-meeting) below it | The chair reads the file itself, from the path in its task |
 | board sponsor, engineering, customer, operations | One [`## Member soul`](plugins/bstack/skills/board/souls.md#member-soul) for all four, with the seat's name and its line of [`## Stakes`](plugins/bstack/skills/board/souls.md#stakes) filled in | The chair puts it in each seat's task |
 
@@ -287,7 +285,6 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 | `/bstack:doctor` | Check the T3 host, the toolchain, the project's gates, Codex, `log.sh`, the secret scan, the merge guard, project hygiene, what the ops guard refuses and whether a notify channel is set. Where a repository is set up for operation, check the operator's rounds and the runbook. In a home repo, check that the overseer's scheduled check is running and each product is visible to it. |
 | `/bstack:retro` | Run the sprint boundary's cross-story review and retrospective. |
 | `/bstack:codex` | `review` a commit, worktree, branch or codebase with Codex, or `ask` it a question. |
-| `/bstack:skeleton` | Write or extend the SpecDD skeleton for a sprint. |
 | `/bstack:board` | Convene the board: a 0-10 status score with recommendations, or `ask` it a question. |
 
 ## The board
@@ -423,9 +420,9 @@ what is true now: when something changes, the PM and its children rewrite or del
 instead of adding a note beside it, and the project's `AGENTS.md` says so. `docs/log.md` is the
 decision log, one timestamped line per decision with the why, appended only through the bundled
 `scripts/log.sh` and committed with the PM's next commit. A thread keeps the bstack version it
-started with: after an upgrade, `log.sh` says so on every call until you carry on in a new thread. SpecDD is optional and off by default:
-opt in during planning and each sprint gets its `.sdd` contracts before any code. Projects started
-on 0.29 or earlier: see the 0.30.0 entry in [CHANGELOG.md](CHANGELOG.md) for cleanup commands.
+started with: after an upgrade, `log.sh` says so on every call until you carry on in a new thread.
+Projects started on 0.29 or earlier: see the 0.30.0 entry in [CHANGELOG.md](CHANGELOG.md) for
+cleanup commands.
 
 ## poteto
 
@@ -438,7 +435,7 @@ present and works without them. See [`plugins/poteto/README.md`](plugins/poteto/
 
 GPL-3.0-or-later; see [LICENSE](LICENSE). Copyright (c) 2026 bendusz. `poteto` stays under MIT.
 
-What bstack writes into your project is yours. The plan, spec, stories, `AGENTS.md`, retros,
-board minutes and `.sdd` files it creates from its templates are your work, under whatever licence
-your project uses. The pre-push hook is an untracked local copy of `scan-secrets.sh`; it is not
+What bstack writes into your project is yours. The plan, spec, stories, `AGENTS.md`, retros and
+board minutes it creates from its templates are your work, under whatever licence your project
+uses. The pre-push hook is an untracked local copy of `scan-secrets.sh`; it is not
 part of your repository.

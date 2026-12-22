@@ -13,8 +13,8 @@ scripts and two hooks.
 ## Layout
 - `plugins/bstack/skills/<name>/SKILL.md`: every skill, invoked as `/bstack:<name>`.
   - Role skills make the session a role and hold its soul in their body. `pm` is the project
-    manager, with eleven `references/` (planning, phases, scaffold, loop, roles, host, state,
-    retro, skeleton, and acceptance and release, loaded only when a release is cut). `overseer` runs a home
+    manager, with ten `references/` (planning, phases, scaffold, loop, roles, host, state,
+    retro, and acceptance and release, loaded only when a release is cut). `overseer` runs a home
     repo over several product repositories; `skills/overseer/reader.md` holds the soul, the
     reading and the report of the reader, the child that reads the products for it, and
     `skills/overseer/board.md` how it convenes and closes a board meeting by dispatching the
@@ -23,7 +23,7 @@ scripts and two hooks.
     and uses a product that is built, inside the charter under its `docs/ops/`.
   - Setup skills prepare a folder and take on no role: `setup-project`, `setup-home` and
     `setup-ops`.
-  - The other entry points are resume, doctor, retro, codex, skeleton and board. `board` keeps
+  - The other entry points are resume, doctor, retro, codex and board. `board` keeps
     its chair and member souls and each seat's stake in `skills/board/souls.md`, which the chair
     child reads; a seat's model is in the board's `SKILL.md`.
 - `plugins/bstack/templates/`: the artifacts the skills create in a project or a home repo.
