@@ -1,11 +1,11 @@
 # Acceptance: the release candidate
 
 Load when you cut a release candidate (RC): the Active goal's stories are merged and retro'd.
-Story tests and verifiers prove stories. The RC proves to the user that the product is what they
-asked for, and the user's walk-through is the proof. Nothing ships without it.
+Story tests and verifiers prove stories; the user's walk-through of the RC proves the product
+is what they asked for. Nothing ships without it.
 
 ## 1. Cut
-- Preconditions: `docs/gate.txt` says `PASS` at a sha with nothing but PM records (`state.md`)
+- Preconditions: `docs/gate.txt` says `PASS` at a sha with only PM records (`state.md`)
   committed after it on the integration branch, the last journey gate passed
   (`retro.md` `## 0`), no open `block` or `major`.
 - Freeze `rc_sha` = the integration head. Create `docs/acceptance.json` from
@@ -17,7 +17,8 @@ asked for, and the user's walk-through is the proof. Nothing ships without it.
   `isolation: "shared"`, WORKTREE the main checkout, which only PM records part from `rc_sha`,
   key `rc-<k>-verifier-0`. DONE WHEN: each `## Acceptance` journey from fresh
   state, the parity check against its bar, and every `User-visible: yes` criterion. Evidence goes
-  under `docs/evidence/rc-<k>/`.
+  under `docs/evidence/rc-<k>/`. A journey or parity run the last journey gate passed
+  at a head only PM records part from `rc_sha` stands: omit it.
 - List every difference the parity check or a journey finds by name, one line each: where, what
   the user sees before, what they see after.
 
@@ -41,7 +42,7 @@ Agents give these reasons for skipping the walk-through. None of them holds:
 | "The user is busy; I will list the differences after release." | A difference found after release becomes a rollback. |
 
 ## 4. After
-- A commit after `rc_sha` that touches anything beyond the PM records (`state.md`) voids the
+- A commit after `rc_sha` that touches anything beyond PM records (`state.md`) voids the
   record: cut a new RC.
 - `Phase:` `prod` or `expansion`: load `release.md`. Otherwise ship the way the user asks
   (`host.md`); never push unasked.

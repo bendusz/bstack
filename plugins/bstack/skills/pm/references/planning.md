@@ -1,8 +1,8 @@
 # Planning: from request to build-ready stories
 
 Enter with a request. Leave with a signed-off `docs/plan.md`, the scaffold committed, and
-build-ready story files for the next sprint. Size it to the work: `Size: small` is a short plan
-with one story (`phases.md` `## Size`). Nothing is built before sign-off.
+build-ready story files for the next sprint. Size it to the work: `Size: small` and `medium`
+are a short plan with one story or up to five (`phases.md` `## Size`). Nothing is built before sign-off.
 
 ## 1. Ground
 - Not a git repository: offer `git init`, and ask first. Git is the record, so planning needs it.
@@ -15,7 +15,7 @@ with one story (`phases.md` `## Size`). Nothing is built before sign-off.
   Design and Commands, and keep them for the stories' Context.
 - Dispatch a researcher (`roles.md` `## researcher`, via `host.md` `## Dispatch`) when an
   external unknown decides the plan: a library choice, an unfamiliar SDK. `## 3` sends one for
-  every plan of more than one story, whether or not you see an unknown. Add `/bstack:codex ask`
+  every full plan of more than one story, whether or not you see an unknown. Add `/bstack:codex ask`
   for a consequential or contested call. Cite the
   `docs/research/` report in the plan's decision.
 
@@ -32,8 +32,8 @@ with one story (`phases.md` `## Size`). Nothing is built before sign-off.
 - The phase: what is being proven, and to whom (`phases.md`). Propose the lowest phase that
   delivers the request and name what it leaves to later ones. Those go into `## Phases` as
   outline rows and are not planned now.
-- The size (`phases.md` `## Size`): propose `small` when the work fits it, and name what a small
-  plan leaves out.
+- The size (`phases.md` `## Size`): propose `small` or `medium` when the work fits one, and
+  name what it leaves out.
 - The fix cap (`At the cap:`, `loop.md` step 6): `ask` is the default.
 - Agree where the work runs before you write a command: where code is edited, where the gates
   and the product's services run, and where it deploys. Ask for each and assume none, this
@@ -72,7 +72,7 @@ with one story (`phases.md` `## Size`). Nothing is built before sign-off.
   state and invariants, and flows that end in the main failure and its recovery. The code
   follows it, never the reverse. It is what remains as the platform's documentation, so the
   technical writer holds every merge to it (`loop.md` step 8).
-- **Look before you build.** A plan of more than one story gets one researcher dispatch before
+- **Look before you build.** A full plan of more than one story gets one researcher dispatch before
   you present it, key `plan-libraries-<k>`. You cannot ask about a library you do not know
   exists, so the question is the whole Design: GOAL `For each part the Design of docs/plan.md
   builds itself, name the maintained libraries or services that already provide it, with

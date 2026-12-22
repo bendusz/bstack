@@ -418,6 +418,25 @@ expect "guard: the same story at full size needs the verifier" 2 "no 'verifier: 
 plan poc ask small
 pexec ",\"gates\":\"PASS $ph\""
 expect "guard: a small poc still merges on its gates alone" 0 "" hook "$mgp" "$M"
+plan mvp ask medium
+expect "guard: a medium plan still needs a review" 2 "no 'review: PASS" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""
+expect "guard: a medium plan merges on gates and review, with no verifier or writer" 0 "" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"CARRIED $ph\"" 1
+expect "guard: a carried review in a medium plan needs the plan's carry line" 2 "does not say 'At the cap: carry'" hook "$mgp" "$M"
+plan mvp carry medium
+expect "guard: a medium plan carries at its cap of one round" 0 "" hook "$mgp" "$M"
+pexec ",\"gates\":\"PASS $ph\",\"review\":\"CARRIED $ph\""
+expect "guard: a medium plan carries nothing before that round" 2 "the cap is 1" hook "$mgp" "$M"
+plan poc ask medium
+pexec ",\"gates\":\"PASS $ph\""
+expect "guard: a medium poc merges on its gates alone" 0 "" hook "$mgp" "$M"
+printf '# Plan\n\n## Delivery\n- Phase: mvp\n- Size: medium\n- Size: small\n- At the cap: ask\n' > docs/plan.md
+commit "plan: two sizes"
+expect "guard: two sizes that disagree are refused" 2 "twice, with two values" hook "$mgp" "$M"
+printf '# Plan\n\n## Delivery\n- Phase: mvp\n- Size: medium-sized\n- At the cap: ask\n' > docs/plan.md
+commit "plan: a size that is no size"
+expect "guard: medium-sized is no size, so the plan is full" 2 "no 'verifier: PASS" hook "$mgp" "$M"
 printf '# Plan\n\n## Overview\n- Size: small-scale data, two tables\n\n## Delivery\n- Phase: prod\n- Size: full\n- At the cap: ask\n' > docs/plan.md
 commit "plan: prod, full, with the word small in the overview"
 pexec ",\"gates\":\"PASS $ph\",\"review\":\"PASS $ph\""

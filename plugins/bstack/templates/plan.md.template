@@ -10,7 +10,7 @@
 - Active goal: <exactly one outcome the current sprints serve>
 - PM model: <the model and effort the user chose for the PM, as named>
 - Phase: <poc | demo | mvp | prod | expansion>  <!-- references/phases.md says what runs in each; prod and expansion load references/release.md from the last sprint's decomposition -->
-- Size: <full | small>  <!-- default full. small is one story with one review, ended by the user's walk: references/phases.md ## Size -->
+- Size: <full | medium | small>  <!-- default full. small is one story and medium two to five in one sprint, each with one review and ended by the user's walk: references/phases.md ## Size -->
 - At the cap: <ask | one more | carry>  <!-- an open major after the phase's fix rounds: ask the user, take one more round and then ask, or merge and list it under Known limits. A block always asks. Default ask. -->
 - Integration branch: <main>  <!-- the branch every story branch is cut from and merged back into -->
 - Between sprints: <pause | autonomous>  <!-- default pause: report after each retro and wait -->

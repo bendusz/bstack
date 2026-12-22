@@ -41,9 +41,10 @@ is not a phase.
 _Avoid_: stage, milestone, tier, grade
 
 **Size**:
-How much one plan holds: `full`, or `small` when one builder makes the whole change in one
-sitting. A small plan is one story with one review, whatever its phase but a `poc`, which keeps its gates alone. Size says nothing of
-what the work is worth.
+How much one plan holds: `small` when one builder makes the whole change in one sitting,
+`medium` for two to five stories in one sprint, else `full`. A small or medium plan gives each
+story one review, whatever its phase but a `poc`, which keeps its gates alone, and ends at the
+user's walk. Size says nothing of what the work is worth.
 _Avoid_: scope, complexity, quick fix, lite
 
 **Environment**:
@@ -82,7 +83,7 @@ _Avoid_: doc review
 
 **Shipped**:
 What a product is once its approval record says so: the user accepted the release candidate, it
-went out the way they asked, and the cold read is done. A small plan is shipped on the user's
+went out the way they asked, and the cold read is done. A small or medium plan is shipped on the user's
 word at the walk. The next request is a new plan.
 _Avoid_: done, released, complete
 
