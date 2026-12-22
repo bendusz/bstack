@@ -76,7 +76,7 @@ scripts and two hooks.
   Code substitutes it. References and templates write `<plugin>`, which every skill defines, and so does
   `overseer/board.md`; `souls.md`, `reader.md`, `operating.md` and `stalled.md` name no plugin path.
 - Every model id in the plugin and the README is in `check.sh`'s pinned list: full ids such as
-  `claude-opus-5-5`, never a moving alias.
+  `claude-opus-5-6`, never a moving alias.
 - Every T3 tool the plugin or the README names is in `check.sh`'s pinned list too. A name with
   an underscore in backticks is one of those tools or one of the record fields listed beside
   them, so a misspelt tool fails the check instead of the agent that reaches it.

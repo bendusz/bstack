@@ -233,18 +233,18 @@ comes to you.
 
 | Role | Does | Default (fallback) |
 |---|---|---|
-| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-5` high (none) |
-| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-5` high) |
+| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-6` high (none) |
+| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-6` high) |
 | reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.3-astra` medium, the family that did not build (none) |
-| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-5` high (Codex `gpt-6.3-astra` medium) |
-| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-5` medium (Codex `gpt-6.3-astra` medium) |
-| technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-5` high (`claude-opus-5-5` medium) |
-| researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-5` high) |
-| spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-5` high (Codex `gpt-6.3-astra` high) |
+| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-6` high (Codex `gpt-6.3-astra` medium) |
+| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-6` medium (Codex `gpt-6.3-astra` medium) |
+| technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-6` high (`claude-opus-5-6` medium) |
+| researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-6` high) |
+| spec-architect (optional) | Writes the SpecDD `.sdd` files for a sprint | `claude-opus-5-6` high (Codex `gpt-6.3-astra` high) |
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
-overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-5` high), and its reader on
-`claude-sonnet-5-5` high. An operator's thread is started on `claude-opus-5-5` high, by setup
+overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-6` high), and its reader on
+`claude-sonnet-5-6` high. An operator's thread is started on `claude-opus-5-6` high, by setup
 and by the overseer alike. No role runs above high effort by default; the board's Codex seat
 sits at xhigh.
 
@@ -291,7 +291,7 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 ## The board
 
 `/bstack:board` seats four stakeholders, each a T3 child of its own, on its seat's model: a **sponsor**
-(`claude-opus-5-5`, high), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
+(`claude-opus-5-6`, high), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
 (`claude-fable-5-2`, medium) and an **operations** lead (Antigravity `gemini-4-neon`, high, or
 Codex `gpt-6.3-astra`, xhigh, where Neon is not installed), who runs what ships. With no arguments they score how well placed the project is to reach
 its next milestone, from 0 to 10, and recommend what to do; `/bstack:board ask <question>` puts a
@@ -301,7 +301,7 @@ They write their first statements without seeing each other's. In a second round
 other three, with the scores removed, and holds or changes its own. The board's score is the median,
 shown with all four, and dissent stays on the record.
 
-A fifth child chairs (`claude-opus-5-5`, medium). It runs the gates once for everyone, writes the
+A fifth child chairs (`claude-opus-5-6`, medium). It runs the gates once for everyone, writes the
 brief, holds both rounds, tallies and writes the minutes, and it has no vote. The session that
 convenes the meeting hands the chair a stamp, the baseline and the seats, and gets back the verdict
 in about twenty lines. So a PM in the middle of a sprint spends almost none of its context on the

@@ -38,11 +38,11 @@ Arguments: $ARGUMENTS
 ## Seats
 | Seat | Default target | Fallback target |
 |---|---|---|
-| sponsor | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"high"}}` | none |
+| sponsor | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-6","options":{"effort":"high"}}` | none |
 | engineering | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"xhigh"}}` | none |
 | customer | `{"providerInstanceId":"claudeAgent","model":"claude-fable-5-2","options":{"effort":"medium"}}` | none |
 | operations | `{"providerInstanceId":"antigravity","model":"gemini-4-neon","options":{"thought_level":"high"}}` | `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"xhigh"}}` |
-| chair | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-5","options":{"effort":"medium"}}` | none |
+| chair | `{"providerInstanceId":"claudeAgent","model":"claude-opus-5-6","options":{"effort":"medium"}}` | none |
 
 This table gives each seat its model. What a seat looks from, its stake, is in `souls.md`
 `## Stakes`, which the chair hands out. A seat is a place to look from, not a fence: every member

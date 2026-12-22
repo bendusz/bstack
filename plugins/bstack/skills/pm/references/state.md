@@ -29,7 +29,7 @@ The claim commit, on the integration branch and before any dispatch, appends to 
 ## Execution
 <!-- pm-exec: {"role_model":"<role provider/model effort>","thread":"<childThreadId>","branch":"pm/S<sprint>-<n>-<slug>","worktree":"<absolute path>","status":"<claimed|building|built|reviewing|fixing|verified|merged|blocked>","rounds":0,"gates":"PASS <sha>","review":"<PASS|CARRIED> <sha>","verifier":"<PASS|FAIL|UNKNOWN> <sha>|WAIVED","writer":"PASS <sha>|WAIVED"} -->
 ```
-- `role_model` is the builder's model as dispatched, such as `builder claudeAgent/claude-opus-5-5
+- `role_model` is the builder's model as dispatched, such as `builder claudeAgent/claude-opus-5-6
   high`. `thread`, `branch` and `worktree` come from the builder's
   dispatch and its BRANCH/WORKTREE line (`host.md` `## Dispatch`).
 - `gates` is absent until `loop.md` step 8: `PASS <sha>` of the head a gate run last passed at.

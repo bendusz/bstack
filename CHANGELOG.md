@@ -10,6 +10,11 @@ does changes. Forty of the older scenarios in `docs/evals.md` were run again on 
 with its own sentence cut and nothing else changed. A sentence went only when its scenario
 passed twice without it and once more with every cut applied.
 
+**Models**
+- `claude-opus-5-6` takes every place `claude-opus-5-5` had, and `claude-sonnet-5-6` every place
+  `claude-sonnet-5-5` had: the roles and their fallbacks, the board's sponsor and chair, the
+  overseer's children and reader, and the operator's thread. Each effort stays as it was.
+
 **What went**
 - `planning.md`: the bullet on `## Acceptance`, which the plan template already carries, and
   "or that the report found none" in the Decisions row.
@@ -43,6 +48,8 @@ passed twice without it and once more with every cut applied.
   model, a whole step or what a script enforces. That is a judgement, not a result.
 - Each run is one fresh agent on `claude-opus-5-5` reading the plugin and a described
   situation. No run was a live session, and no Codex or Antigravity child was run.
+- No scenario was run on `claude-opus-5-6` or `claude-sonnet-5-6`. The results in
+  `docs/evals.md` name the models they were run on.
 
 **Upgrading**
 - Nothing to do. No file a project holds changes shape, and no script changed.
