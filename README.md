@@ -237,7 +237,10 @@ words in the PM's thread.
 ## Roles
 
 Each role is a T3 `delegate_task` child. Its brief is a shared block, a short "soul" for the
-role, and a fixed-key header; every child replies in the same line format. Every dispatch names
+role, and a work order under the same four headings every time: the goal, what done means with
+a proof for each criterion, the scope (what it may change, what it must not touch, what is
+out), and where it works. Every child replies in the same
+line format, which says separately whether it finished and what it found. Every dispatch names
 its model and effort, so a child never inherits the PM's. If a default is unavailable, the PM uses
 the fallback and logs it. The builder and the reviewer have none: their story is blocked and
 comes to you.
@@ -345,7 +348,11 @@ which it checks through T3: the words `bstack overseer:` alone grant nothing.
   asked and, in a full plan of more than one story, names the libraries considered for each part the
   product builds itself, or says the research found none. Before it approves a plan of more
   than one sprint it convenes the board.
-- **Answers.** A PM's question goes to the overseer. It quotes your request or the wiki when
+- **One thread speaks as the overseer.** The home repo's `AGENTS.md` names it, and a PM takes
+  a sign-off or a decision from that thread alone. Start the overseer in another thread yourself
+  and it writes its own id there.
+- **Answers.** A PM's question goes to the overseer, as one line with an id, and stays open
+  until an answer names that id, whatever else the overseer has sent since. It quotes your request or the wiki when
   they answer it. Otherwise it reads the product's plan, decides how a requirement you stated
   is met, tells the PM and records the decision in the request file. It adds no requirement,
   standard or gate of its own, and "the highest standard" in a request is not one: where

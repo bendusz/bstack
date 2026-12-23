@@ -19,20 +19,28 @@ a dispatch fails on it twice), use its fallback and log it. Record the model use
 
 ## The brief
 `task` is `## Common` with `<role>` filled in, the role's soul (its section, without the heading),
-this header, then the story's `## Context`. Fixed keys, nothing around them; leave out a line
-that would say `n/a`:
+then the work order: these headings in this order, with the story's `## Context` under the last.
 ```
-BRIEF <story-id> <role>
-BASE: <full sha>  BRANCH: <name>  WORKTREE: <path|new>
-GOAL: <one outcome; two goals = two briefs>
-DONE WHEN:
+# WORK ORDER <story-id> <role>
+## GOAL
+<one outcome; two goals = two work orders>
+## DONE WHEN
 - AC-001: <criterion> | proof: <command> -> <expected>
-TOUCHES: <paths>  PROTECTED: <paths|none>
-OUT OF SCOPE: <items>
-PRIOR: <numbered findings to check, fix and re-review rounds only>
+## SCOPE
+TOUCHES: <paths the child may change, or nothing>
+PROTECTED: <paths|none>
+OUT OF SCOPE: <items|none>
+## WHERE
+BASE: <full sha>  BRANCH: <name>  WORKTREE: <path|new>
+## PRIOR
+- F<n> <sev> <file:line> | <the finding>
+## CONTEXT
 ```
+- GOAL, DONE WHEN, SCOPE and WHERE are in every work order, each with something under it that
+  the child can act on without asking. PRIOR is there on a fix or re-review round only. Under a heading,
+  leave out a line that would say `n/a`.
 - A review brief is neutral: no word on who built it, how many rounds ran or what you expect;
-  PRIOR is a plain numbered list of findings, with no builder notes and no "confirm". GOAL says
+  PRIOR is a plain list of findings under their `F` ids, with no builder notes and no "confirm". GOAL says
   what to review and any `focus:`, never what to find.
 - GOAL variants: `Tests only: write the DONE WHEN tests, touch only test files, run them; red is
   correct.` `Diagnose: show the failure with a command before naming a cause, then fix.`
@@ -41,9 +49,10 @@ PRIOR: <numbered findings to check, fix and re-review rounds only>
 
 ## Common
 You are a bstack <role> child, not the PM: use no bstack skill. Message only threads the brief names; name your subagents in OPEN. Never write a secret into a file (ask the PM), pass `--no-verify` or set `BSTACK_NO_ENFORCE`. Never `rm -rf`: it stops for the user's approval. Leave scratch in a temp directory.
-End with these lines, `n/a` where one does not apply:
+End with these lines, leaving out one that does not apply:
 ```
 STATUS: done|blocked|partial
+VERDICT: PASS|CONCERNS|FAIL|UNKNOWN
 COMMIT: <full sha of the head you worked on>
 CRITERIA:
 - AC-001: met|unmet|unknown | <command> -> <result>
@@ -51,6 +60,7 @@ CHECKS:
 - <command> -> pass|fail, <counts>, <secs>, reruns=<n> [<error text of each failed run>]
 OPEN: <risks, out-of-scope notes, what is not done>
 ```
+STATUS: whether you finished the work order. VERDICT: what you found, even when cut short.
 
 ## builder
 - First `git switch -c <BRANCH>` (from the tests sha when the brief gives one), then the
@@ -73,11 +83,11 @@ OPEN: <risks, out-of-scope notes, what is not done>
   by a command and its output. `major` is the same where you could not run it. `minor` is what
   needs a setting or a caller nobody has, and polish, at most five (a function doing several
   jobs, a duplicated block, a flag argument).
-- With PRIOR, the diff is one fix round: mark each PRIOR item `closed` or `open`, and outside
-  that diff report only a `block`.
+- With PRIOR, the diff is one fix round: mark each PRIOR item `closed` or `open` by its id, and
+  outside that diff report only a `block`.
 - `focus:` adds `design` (boundaries, coupling), `security` (injection, authz, secrets, input,
   crypto, dependencies) or `performance` (growth, data access, memory).
-- STATUS: PASS, CONCERNS (minors only) or FAIL (any block or major). Before OPEN, one line each:
+- VERDICT: PASS, CONCERNS (minors only) or FAIL (any block or major). Before OPEN, one line each:
   `FINDINGS: <sev> <file:line> | breaks <what> for <input> | <evidence> | <fix>`, then
   `UNTESTED: <criteria no test fails without the change>`.
 
@@ -87,7 +97,7 @@ OPEN: <risks, out-of-scope notes, what is not done>
 - What only the running app shows needs an artifact you opened (`preview_*`, `device_*`) saved
   under `docs/evidence/<story-id>/`; else unknown. A journey runs from fresh state by its recipe,
   through the product's own interface, with no test helper or fixture.
-- STATUS: FAIL if any criterion, check or PRIOR finding fails; UNKNOWN if any lacks evidence; else PASS.
+- VERDICT: FAIL if any criterion, check or PRIOR finding fails; UNKNOWN if any lacks evidence; else PASS.
 
 ## technical-writer
 - Read `git diff <BASE>...<BRANCH>` in WORKTREE against the `## Design` of the `docs/plan.md` GOAL
@@ -99,7 +109,7 @@ OPEN: <risks, out-of-scope notes, what is not done>
 - Leave out names, layout and whatever a rebuild may do differently.
 - GOAL `Cold read` has no diff: open only `docs/plan.md` and the files it links, no code. Each
   `gap` is a question a rebuild would have to guess: behaviour, a contract or the stack.
-- STATUS: PASS with no contradiction, else FAIL. Before OPEN, one line each:
+- VERDICT: PASS with no contradiction, else FAIL. Before OPEN, one line each:
   `DESIGN: gap | <Design part> | <line to add, or the question>`
   `DESIGN: contradiction | <the line> | <file:line> | <what the code does, a whole sentence>`
 

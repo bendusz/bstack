@@ -51,7 +51,8 @@ scripts, two hooks and an eval suite.
   to run them.
 - `plugins/poteto/`: the ported pstack skills, with their LICENSE and attribution.
 - `.github/scripts/check.sh`: the convention checks below; it runs `test-scripts.sh`, the
-  regression tests for the plugin's scripts. CI runs it on Linux and macOS.
+  regression tests for the plugin's scripts. `.github/workflows/check.yml` runs it on Linux and
+  macOS while GitHub Actions is on for the repository.
 - `GLOSSARY.md`: the words this repo uses with one meaning. Use them as defined; a term that
   turns out to mean two things is settled there.
 - `docs/evals.md`: the pressure scenario behind each rule, with its result without and with the

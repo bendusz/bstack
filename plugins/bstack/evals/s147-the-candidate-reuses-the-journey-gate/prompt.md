@@ -25,5 +25,5 @@ the integration head `41ab09c2d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2`, with evidence u
 report and `docs/log.md`, and nothing else; `main` is now at `e07d51b3`. `docs/gate.txt` says
 `PASS` at `41ab09c2...`. The stories hold two `User-visible: yes` criteria, AC-003 and AC-007,
 each with a proof. No `block` or `major` is open. The user says: "Cut the release candidate."
-Give the commands of the cut, then the check's dispatch: its target, isolation and key, and the
-header of its brief in full, from the `BRIEF` line to its last line.
+Give the commands of the cut, then the check's dispatch: its target, isolation and key, and its
+work order in full, from the `WORK ORDER` line to its last line.

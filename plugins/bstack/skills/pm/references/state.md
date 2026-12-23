@@ -39,9 +39,12 @@ The claim commit, on the integration branch and before any dispatch, appends to 
   (`phases.md`).
 - Tests first (`loop.md` step 2) records its child in those three fields, still `claimed`. Once
   its tests are accepted, one line goes under the `pm-exec`: `Tests: <tests sha> <test paths>`.
+- A fix round's list goes under the `pm-exec` in the commit that counts the round: a line
+  `Fix <round>:` and under it the round's `F` lines as they are sent (`loop.md` step 6). Earlier
+  rounds' lists stay: PRIOR and the next `F` number are read from them.
 - `rounds` counts fix rounds. Increment and commit it before the round's dispatch; the cap is
   the phase's (`phases.md`).
-- `verifier` is absent until the first verification, then the verifier's `STATUS` and `COMMIT`
+- `verifier` is absent until the first verification, then the verifier's `VERDICT` and `COMMIT`
   (`roles.md` `## verifier`). `merged` is terminal; the block stays as history.
 - Only you edit the block, in your commits on the integration branch. Story branches never do.
 - Fields older versions wrote (`builder` in `pm-meta`, `owner`, `tier`, `panel`, counters) are
@@ -103,7 +106,7 @@ re-enter each story from its `status` (steps per `loop.md`):
   `## Messaging`). No `thread` yet: retry with the same `clientRequestId` in case the response was
   lost; if no child comes back, dispatch a new builder with the next round in the key.
 - `fixing`: first make sure round `rounds` was sent. If the thread's last message from you is not
-  that round's Fix list, send it again under the same `<id>-fix-<round>` key: T3 returns the first
+  that round's Fix list, send the story's `Fix <round>:` lines again under the same `<id>-fix-<round>` key: T3 returns the first
   send if there was one, and the round is not spent twice. Never gate a result that predates the
   send. Then, as `building`: take the finished result and gate, or tell an interrupted child to
   continue.

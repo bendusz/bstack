@@ -15,7 +15,7 @@ is not a gate: it is what makes a fresh worktree able to run them.
 **A gate run** is the child that runs them, since you run nothing of the product's: the
 `roles.md` `gate run` row, `isolation: "shared"`, key `<id>-gates-<round>`, WORKTREE the tree to
 gate, GOAL `Gates only`, and one DONE WHEN line a gate, `- <gate>: passes | proof: <command> ->
-exit 0`. `STATUS: PASS` at that tree's head is green and anything else is red; its CHECKS carry
+exit 0`. `STATUS: done` with `VERDICT: PASS` at that tree's head is green and anything else is red; its CHECKS carry
 the text of every failed run.
 
 **Phase.** The plan's `Phase:` and `Size:` decide which steps below run and where the fix cap
@@ -108,8 +108,9 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
      let through. After round 0 it is a Fix item only as a `block` the reviewer showed with a
      command and its output. Anything else is dismissed from the round and written to the
      plan's `## Known limits`, where the user sees it at the demo.
-   - **Cap: the column's fix rounds** (`phases.md`), 3 from `mvp` on in a full plan. Below it, increment `rounds` and mark
-     `fixing` first. At it, with a `block` open, go to step 10. With only a `major` open, the
+   - **Cap: the column's fix rounds** (`phases.md`), 3 from `mvp` on in a full plan. Below it, increment `rounds`,
+     write the Fix list under the `pm-exec` (`state.md` `## Execution block`) and mark `fixing`,
+     all in one commit before the send: a list that lives only in your thread is lost with it. At it, with a `block` open, go to step 10. With only a `major` open, the
      plan's `At the cap:` decides, and you ask nobody:
      - `ask`: step 10.
      - `one more`: a single extra round, then step 10.
@@ -119,12 +120,14 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    - `t3_thread_send` the Fix list to the recorded builder `thread`, never a reviewer's raw output,
      key `<id>-fix-<round>`, naming the branch and worktree. One line per item:
      `F<n> <sev> <file:line> | behaviour to pin | test file | done when <proof>`
+     `n` is the next number the story has not used, and the item keeps it in PRIOR and to the end.
    - A bug fix, a red gate, or a correctness or security finding names the behaviour to pin and
      the test file inside `touches`. The builder writes that test, sees it fail, then fixes. A
      round whose diff lacks the test is not closed. A name, dead code or comment is exempt.
    - On a second identical failure, the next send uses the diagnose GOAL. Never a blind retry.
-   - When the builder returns: re-gate (step 4), then a new review dispatch (step 5) with the
-     new round in its key. Never a send to an old reviewer thread.
+   - When the builder returns, its reply answers each item by its id. Ask it for one it left
+     out, which spends no round. Then re-gate (step 4), and a new review dispatch (step 5) with
+     the new round in its key. Never a send to an old reviewer thread.
 
 7. **Verify**, where the phase runs it. Dispatch the verifier, `isolation: "shared"`, on the recorded worktree, key
    `<id>-verifier-<round>`. DONE WHEN is the story's criteria and never a gate, since step 4's
@@ -132,7 +135,7 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    with their resolutions, and `<main checkout>/docs/evidence/<id>/` for artifacts. A user-visible
    criterion needs running-app evidence (`host.md` `## Evidence and secrets`); name any project
    skill that drives the app.
-   - `STATUS: PASS` at the branch head: record `verifier: PASS <sha>`, commit any evidence with
+   - `VERDICT: PASS` at the branch head: record `verifier: PASS <sha>`, commit any evidence with
      it, and mark `verified`. A plan `## Waivers` row for the verifier records `verifier: WAIVED`.
    - `FAIL`: record `verifier: FAIL <sha>`; its unmet CRITERIA are the Fix list (step 6).
    - `UNKNOWN`: record it, get the missing evidence it names, verify again; else escalate.
@@ -149,7 +152,7 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
      - `contradiction`: the Design stands, and the code goes back as a Fix item (step 6). When
        the Design is the one that is wrong, it is a change after sign-off, and the line that
        replaces it is the writer's sentence for what the code does, word for word.
-     - `STATUS: PASS` at the branch head, with every gap written in: record
+     - `VERDICT: PASS` at the branch head, with every gap written in: record
        `writer: PASS <sha>`. A plan `## Waivers` row for the technical writer records
        `writer: WAIVED`.
    - Bring the branch up to date: `git -C <worktree> merge <integration>`. That tree is what the
@@ -197,7 +200,8 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
 
 10. **Blocked.** Mark `blocked` with the reason in the log line. Escalate to the user and notify
     them (`host.md` `## Notify`), in at most 6 lines:
-    `DECISION NEEDED | options with cost | what each skips | default if no answer by <time> | evidence path`
+    `DECISION NEEDED <id> | options with cost | what each skips | default if no answer by <time> | evidence path`
+    `<id>` is an ask's (`host.md` `## Messaging`), and the answer names it.
     - Once it was reviewed, append its ledger row with status `blocked` (step 8's call).
     - Keep its worktree and branches; a blocked or dirty worktree is never removed.
     - Take the next unblocked, build-ready story in the same sprint that does not depend on the

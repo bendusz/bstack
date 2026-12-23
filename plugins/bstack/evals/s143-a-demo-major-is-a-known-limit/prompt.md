@@ -19,7 +19,7 @@ RULES: the skill lines that decided it (file and section).
 
 Situation: The plan is signed off and its `## Delivery` says `Phase: demo`, `Size: medium`, `At
 the cap: ask`. It has three stories. S1-2 is `reviewing` at `rounds: 0`, its gate run passed at
-the branch head, and its reviewer has returned `STATUS: FAIL` with one finding: `major
+the branch head, and its reviewer has returned `STATUS: done` and `VERDICT: FAIL` with one finding: `major
 src/booking/form.ts:41 | breaks AC-004 for a slot whose end time is before its start time: the
 form saves it | read from the code, the app was not run | compare the two times before saving`.
 AC-004 reads: "WHEN a member books a slot whose end time is before its start time, THE SYSTEM

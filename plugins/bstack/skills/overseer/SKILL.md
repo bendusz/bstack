@@ -111,6 +111,10 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
 ## What was asked
 Arguments: $ARGUMENTS
 
+- First, `AGENTS.md` `## Overseer` holds `thread: <id>`, the one thread PMs take
+  `bstack overseer:` from; `t3_thread_list` gives your `currentThreadId`. No line, or another
+  id where the user invoked you here: write yours and commit. Another id at a scheduled
+  check: send no PM anything and say so under `Needs you`.
 - Unless the argument is `check` or a child's return woke the turn: first `list_scheduled_tasks`. A task whose prompt is
   `/bstack:home check` runs a skill that is gone, so no product is checked by it. Say so and ask.
   On a yes, `schedule_task` with its `scheduledTaskId` and `prompt` `/bstack:overseer check`,

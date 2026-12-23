@@ -47,6 +47,20 @@ story one review, whatever its phase but a `poc`, which keeps its gates alone, a
 user's walk. Size says nothing of what the work is worth.
 _Avoid_: scope, complexity, quick fix, lite
 
+**Ask**:
+A question one agent puts to the overseer, the user or another agent after sign-off: one line
+that opens `ASK` and carries an id, which the answer names. It is open until then.
+_Avoid_: query, ping, clarification request
+
+**Brief**:
+Everything a child is sent: the block every child shares, its soul, then its work order.
+_Avoid_: prompt, task text
+
+**Work order**:
+The part of a brief that assigns the work: `# WORK ORDER <story-id> <role>`, then GOAL, DONE
+WHEN, SCOPE and WHERE in that order, PRIOR on a fix or re-review round, and the story's Context.
+_Avoid_: ticket, assignment, header
+
 **Environment**:
 A machine the plan names for one kind of work: `develop` for editing, `test` for the gates and
 the product's services, `prod` for deployment. An agent runs nothing on a machine the plan does

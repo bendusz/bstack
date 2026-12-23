@@ -61,6 +61,13 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
 - Read a child's question with `t3_pending_request`; answer it there (`action: "respond"`) when
   the answer is within the signed-off plan, else escalate to the user and log it.
 - Every new review or re-check is a new `delegate_task`, never a send to an old reviewer thread.
+- **An ask has an id.** A question you put to the overseer, the user or another agent after
+  sign-off is one line:
+  `ASK <id> | <the question> | <evidence: a sha or path:line, never a paste> | default: <what you do meanwhile>`
+  `<id>` is `<story-id>/Q<n>`, or `plan/Q<n>` for one about no story, `n` the next number
+  `docs/log.md` has not used. Log the ask with its id. The answer names the id; until one does,
+  the ask is open whatever else has been said to you since, and your default stands. One ask
+  and one answer: when the answer does not settle it, rule or escalate, never ask a third time.
 
 ## Notify
 To reach the user when work stops on them:

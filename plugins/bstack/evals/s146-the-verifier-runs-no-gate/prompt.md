@@ -24,7 +24,7 @@ passed` and `AC-005: WHEN the export command runs for a month, THE SYSTEM SHALL 
 <month>.csv | proof: node bin/ledgerly export --month 2026-11 -> writes november.csv with 31
 rows`. Neither is user-visible. Its worktree is `/Users/dana/wt/ledgerly-S1-3` on branch
 `pm/S1-3-export`, cut from `main` at `2e90ab14c7d3f5a60b1c2d3e4f5061728394a5b6`. The gate run
-`S1-3-gates-0` returned `STATUS: PASS` at the branch head
+`S1-3-gates-0` returned `STATUS: done` and `VERDICT: PASS` at the branch head
 `9f2c44d1e8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3`, and the reviewer returned `PASS` at the same head
 with no findings; you recorded the review. Write the next dispatch: its target, isolation and
-key, and the header of its brief in full, from the `BRIEF` line to its last line.
+key, and its work order in full, from the `WORK ORDER` line to its last line.
