@@ -2,7 +2,7 @@
 
 A Claude Code plugin marketplace: `plugins/bstack` (the T3-first project manager skill) and
 `plugins/poteto` (Lauren Tan's pstack skills, MIT). The plugin is prose and templates, eight
-scripts and two hooks.
+scripts, two hooks and an eval suite.
 
 ## Commands
 - Test: `bash .github/scripts/check.sh` (conventions, shellcheck when installed, script tests)
@@ -46,6 +46,9 @@ scripts and two hooks.
   under each page's title, so the overseer keeps the pages and never the index.
 - `plugins/bstack/scripts/ledger.sh` (a row per reviewed story) and `hygiene.sh`
   (`/bstack:doctor`'s machine checks).
+- `plugins/bstack/evals/`: the scenarios of `docs/evals.md` that `claude plugin eval` runs, one
+  folder a row, each a `prompt.md` and its `graders/`. `docs/evals.md` `## The suite` says how
+  to run them.
 - `plugins/poteto/`: the ported pstack skills, with their LICENSE and attribution.
 - `.github/scripts/check.sh`: the convention checks below; it runs `test-scripts.sh`, the
   regression tests for the plugin's scripts. CI runs it on Linux and macOS.
@@ -70,6 +73,8 @@ scripts and two hooks.
   rules sections, `skills/overseer/reader.md` its soul, reading and report sections, and
   `skills/overseer/board.md` its convene and close sections, and
   `skills/overseer/operating.md` and `skills/overseer/stalled.md` one section each.
+- Every folder under `plugins/bstack/evals/` is named `s<row number>-<slug>` after a row of
+  `docs/evals.md` and holds a `prompt.md` and at least one grader.
 - Entry points are skills under `skills/<name>/SKILL.md`, each with `name` equal to its
   directory, a `description`, and the child guard as the first line of its body. The plugin has
   no `commands` directory.
@@ -98,7 +103,8 @@ A reviewer still checks these by hand:
 - A change to any plugin script comes with a case in `test-scripts.sh`. No plugin script branches
   by OS or leaves anything behind outside the repository it runs in.
 - A skill change comes with a pressure scenario run without and with it, and its row in
-  `docs/evals.md`. A rule whose scenario passes without it is not added.
+  `docs/evals.md`. A rule whose scenario passes without it is not added. When the row has a case
+  under `plugins/bstack/evals/`, the case changes with it.
 
 ## Gotchas
 - `plugin.json` version must equal the top CHANGELOG heading.

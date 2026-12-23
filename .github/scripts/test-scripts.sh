@@ -572,7 +572,7 @@ git config --unset branch.main.merge; git config --unset branch.main.remote
 
 # --- ledger.sh (in the merge-guard repository, where S1-1 has a pm-exec) ---
 cd "$mg" || exit 2
-W="builder=claude-opus-5-6:14m reviewer=gpt-6.3-astra:6m"
+W="builder=claude-opus-5-6 reviewer=gpt-6.3-astra"
 printf '# S1-3: a again\nReplaces: S1-1\n<!-- pm-exec: {"status":"merged","rounds":2} -->\n' > docs/stories/S1-3-a.md
 printf '# S1-4: a, third try\nReplaces: S1-3\n<!-- pm-exec: {"status":"merged","rounds":1} -->\n' > docs/stories/S1-4-a.md
 expect "ledger: appends a row" 0 "" bash "$ledger" S1-1 merged 0 0 1 "$W" "12->30"
@@ -585,8 +585,11 @@ expect "ledger: a blocked story is never first-pass" 0 "| S1-3 | blocked | S1-1 
 expect "ledger: review rounds cannot exceed all rounds" 1 "more than the story's" bash "$ledger" S1-4 merged 2 0 0 "$W" n/a
 expect "ledger: an unknown status is refused" 1 "is not merged, blocked" bash "$ledger" S1-1 held 0 0 0 "$W" n/a
 expect "ledger: the old five-argument form is a usage error" 1 "usage" bash "$ledger" S1-1 0 0 "$W" n/a n/a
-expect "ledger: wall time needs role=model:minutes" 1 "<role>=<model>:<minutes>m" bash "$ledger" S1-1 merged 0 0 0 "builder 14m" n/a
-expect "ledger: empty wall time is refused" 1 "is not <role>" bash "$ledger" S1-1 merged 0 0 0 "   " n/a
+expect "ledger: the models need role=model" 1 "is not <role>=<model>" bash "$ledger" S1-1 merged 0 0 0 "builder 14m" n/a
+expect "ledger: empty models are refused" 1 "is not <role>" bash "$ledger" S1-1 merged 0 0 0 "   " n/a
+expect "ledger: minutes from an older session are taken and left out" 0 "| S1-4 | merged | S1-1 | 1 | 1 | n | 0 | 0 | $W | n/a |" \
+  sh -c 'bash "$1" S1-4 merged 1 0 0 "builder=claude-opus-5-6:14m reviewer=gpt-6.3-astra:6m" n/a && tail -1 docs/ledger.md' sh "$ledger"
+expect "ledger: the header names the models" 0 "| reruns | model per role | parity |" head -3 docs/ledger.md
 expect "ledger: a pipe cannot break the table" 1 "parity" bash "$ledger" S1-1 merged 0 0 0 "$W" "a|b->c"
 expect "ledger: an unknown story is refused" 1 "no docs/stories/S7-7" bash "$ledger" S7-7 merged 0 0 0 "$W" n/a
 cp docs/stories/S1-1-a.md docs/stories/S1-1-twin.md

@@ -3,6 +3,38 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.8.0 - 2026-12-22
+
+Twelve of the scenarios in `docs/evals.md` can now be run by one command and graded by a judge
+model, and the ledger no longer has the PM read every child's thread for its minutes.
+
+**An eval suite**
+- `plugins/bstack/evals/` holds twelve cases for `claude plugin eval`: S3, S88, S103, S112 and
+  S141 to S148. Each is the row's situation and one grader, the row's pass condition.
+  `docs/evals.md` `## The suite` gives the command and what its flags are for.
+- `check.sh` holds each case to a name that starts with its row's number, a `prompt.md` and at
+  least one grader.
+- Run once, all twelve pass on this tree. Against 2.6.0 seven of the eight rows it lacks fail
+  and the four it holds pass; S143 passes there for another reason, which `docs/evals.md` gives.
+
+**The ledger**
+- `ledger.sh` takes `<role>=<model>` for each role, with no minutes, and its column is `model
+  per role`. `loop.md` step 8 no longer says to read each child's run in `t3_thread_read`:
+  on 2.7.0 that was eight thread reads for one merged story (S148).
+- The retro template's "what earned nothing" line counts rounds or dispatches.
+
+**Not tested**
+- Each case has been run once on each of the two trees. How much a case varies from run to run
+  is not known, so no threshold below 1.0 is proposed and CI does not run the suite.
+- The judge was the command's default model. No case has been run with another.
+- The other rows of `docs/evals.md` have no case.
+
+**Upgrading**
+- A `docs/ledger.md` that exists keeps its `wall per role` header over rows that now hold the
+  models alone.
+- A session still on 2.7.0's text passes `<role>=<model>:<minutes>m`. The script takes it and
+  leaves the minutes out of the row.
+
 ## 2.7.0 - 2026-12-22
 
 A quick project gets a size of its own, and three runs that repeated work already done are

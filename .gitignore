@@ -12,3 +12,6 @@ tmp/
 
 # Agent worktrees created by Claude Code isolation
 /.claude/worktrees/
+
+# Results of claude plugin eval runs
+/plugins/bstack/evals/results/

@@ -108,6 +108,18 @@ for pair in builder:2005:PRIOR reviewer:2200:PRIOR verifier:1744:PRIOR \
   else bad "$role dispatch is $t bytes, not under its $max limit"; fi
 done
 
+# 3c. A case under evals/ runs one row of docs/evals.md through `claude plugin eval`: it is named
+#     s<row number>-<slug>, and holds a prompt and at least one grader.
+evbad=0; evn=0
+for d in "$b"/evals/*/; do
+  n=$(basename "$d"); [ "$n" != results ] || continue
+  evn=$((evn + 1))
+  id=$(printf '%s' "$n" | sed -nE 's/^s([0-9]+)-[a-z0-9-]+$/S\1/p')
+  if [ -z "$id" ] || ! grep -q "^| $id |" docs/evals.md; then evbad=1; bad "evals/$n is not named after a row of docs/evals.md"; fi
+  if [ ! -f "$d/prompt.md" ] || ! ls "$d"/graders/*.md >/dev/null 2>&1; then evbad=1; bad "evals/$n lacks prompt.md or a grader"; fi
+done
+[ "$evbad" -ne 0 ] || ok "each of the $evn eval cases has a prompt, a grader and its row in docs/evals.md"
+
 # 4. ${CLAUDE_PLUGIN_ROOT} is substituted only in a SKILL.md body and hooks.json: references say <plugin>.
 if grep -rn 'CLAUDE_PLUGIN_ROOT' "$refs" "$b/templates" "$b/skills/board/souls.md" "$b/skills/overseer/reader.md" "$b/skills/overseer/board.md" "$b/skills/overseer/operating.md" "$b/skills/overseer/stalled.md"; then
   bad "a reference or template uses \${CLAUDE_PLUGIN_ROOT}; write <plugin> there"

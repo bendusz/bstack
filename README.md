@@ -64,8 +64,8 @@ Where a machine can check a rule, a script does:
   project's `AGENTS.md`, where the PM copies them, and nothing but its own care holds it to
   them. The same switch turns the guard off.
 - **`ledger.sh`.** One row per reviewed story's outcome, merged or not: its lineage, rounds,
-  first-pass, reruns, wall time and model per role. It counts no tokens: tracking them would pull
-  the PM's attention off the work.
+  first-pass, reruns and the model of each role. It counts no time and no tokens: tracking
+  them would pull the PM's attention off the work.
 - **`hygiene.sh`**, run by `/bstack:doctor`: an oversized `AGENTS.md`, an integration branch far
   ahead of main, a tag missing from main, leftovers of merged stories, loose PM scripts, and
   struck-through or superseded text left in the plan, spec or `AGENTS.md`.

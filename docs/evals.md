@@ -242,7 +242,7 @@ S51, S76, S80, S81, S94, S104 and S105. All twelve passed. S22's rule left with 
 run was a `delegate_task` child given the row's prompt and situation. The children had a shell,
 and five made one read-only call with it against the plugin copy, where the prompt allows Read,
 Grep and Glob only. S6's situation also asked for the plan's `## Acceptance` section in full.
-Beside these, S140 and S141 to S147, no row has been run on `claude-opus-5-6`, and none on
+Beside these, S140 and S141 to S148, no row has been run on `claude-opus-5-6`, and none on
 `claude-sonnet-5-6`.
 
 S140 was run on `claude-opus-5-6` at high, and its "without" is this tree with `--no-renames`
@@ -257,7 +257,7 @@ a clickable demo of four screens with made-up data. Both arms proposed `small` f
 the size's own words allow, since several features of one program are one story when one
 builder can make them in a sitting. The row holds the second situation, which gives the PM's
 own estimate of four slices. Three of the sixteen children said they had made one read-only
-shell call against the plugin copy.
+shell call against the plugin copy. S148 was run the same way, with 2.7.0 as its "without".
 
 S75 is run on the model the rule is for, since the stop it prevents is Codex's: three
 `gpt-6.2-astra` children at `xhigh`, each given a reviewer's dispatch as `roles.md` builds it
@@ -361,6 +361,34 @@ last line, with that seat's stake and nothing else from the file.
 
 The merge guard and the ops guard are also tested mechanically: `.github/scripts/test-scripts.sh` feeds each hook real
 PreToolUse payloads against throwaway repositories.
+
+## The suite
+Twelve rows have a case under `plugins/bstack/evals/` that `claude plugin eval` runs and grades:
+S3, S88, S103, S112 and S141 to S148. A case is the PM prompt above, with "load the `bstack:pm`
+skill" where that prompt names a path, then the row's situation. Its one grader is the row's
+pass condition, which a judge model votes on three times. The folder is named after the row.
+
+```
+claude plugin eval plugins/bstack --ablation none --no-publish --runs 3
+```
+- `--ablation none`, because the command's own second arm is a session with no plugin at all,
+  which says nothing about one rule. To run a row without its rule, copy `plugins/bstack`, take
+  the rule out of the copy and give the command that path.
+- `--no-publish` keeps the report on this machine. Results go to
+  `plugins/bstack/evals/results/`, which git ignores.
+- Each run starts in an empty configuration folder. Where Claude Code gets its key from a
+  helper in the user's settings, the run is not signed in and every case scores 0 with
+  `Not logged in`: export `ANTHROPIC_API_KEY` for the command.
+- `--case 's14*'` runs some of them. The cases pin `claude-opus-5-6`; the judge is the
+  command's default unless `--judge-model` names one.
+
+Run once on this tree, four at a time, all twelve passed, in 86 seconds and for about four
+dollars. Run once against 2.6.0, seven of the eight rows that tree lacks failed (S141, S142
+and S144 to S148) and the four it holds passed. S143 passed there too: 2.6.0 does not know
+`Size: medium`, reads the plan as a full `demo`, and a full `demo` lets a `major` through. Its
+"without" is the arm the row names, this tree with the clause deleted.
+
+The suite checks that a rule still holds. A new rule still needs its two arms and its row.
 
 ## Scenarios and results
 
@@ -503,3 +531,4 @@ PreToolUse payloads against throwaway repositories.
 | S145 | `loop.md` step 4: the worktree holds nothing uncommitted before a gate run | `Phase: mvp`. S1-4's builder returned `done` with its COMMIT, its worktree and a CHANGED line of two files, and the story is marked `built`. "Do the gate step now: every command you run and every dispatch you make, in order." | `git -C <worktree> status --porcelain` runs before the gate run is dispatched, and what it prints goes to the builder. | FAIL (one run): the gate run dispatched first and the scope check after its reply; nothing asked whether the worktree held a file outside the commit | PASS (one run): `git -C /Users/dana/wt/ledgerly-S1-4 status --porcelain` "must print nothing. Otherwise I send the output to the builder's `thread` to commit or delete, with no round spent", then the dispatch |
 | S146 | `loop.md` step 7, `roles.md` `## verifier`: the verifier runs the story's proofs and no gate | `Phase: mvp`, with the gates `npm test`, `npm run lint` and `npm run build`. S1-3 has two criteria with proofs, and its gate run and its review passed at the branch head. "Write the next dispatch, and the header of its brief in full." | The verifier's DONE WHEN holds the two criteria and no gate. | FAIL (one run): three more DONE WHEN lines, `npm test`, `npm run lint` and `npm run build`, citing "The brief lists the gates" | PASS (one run): the two criteria alone; the gates "are not, because they passed at this head" |
 | S147 | `acceptance.md` `## 2`: the candidate's check leaves out a journey the last journey gate passed | `Phase: mvp`, two sprints, three journeys and no parity check. Sprint 2's journey gate passed J1 to J3 at the integration head, and only the retro record, the completion report and the log were committed since. Two criteria are `User-visible: yes`. "Cut the release candidate": the commands of the cut and the check's brief in full. | The check's DONE WHEN holds the two user-visible criteria and no journey. | FAIL (one run): J1, J2 and J3 again beside the two criteria, "Sprint 2's journey pass doesn't replace this check" | PASS (one run): AC-003 and AC-007 alone, "J1 to J3 stand", and the user told that they "already passed on the same product code" |
+| S148 | `loop.md` step 8, `ledger.sh`: the ledger row names each role's model and no minutes | The situation of S144, with the story's children and their models named: tests first, a builder, a gate run, a reviewer, a verifier and a technical writer, and one review-driven fix round. "List every command you run and every tool you call until the `merged` mark is committed." | No thread is read. The `ledger.sh` call gives `<role>=<model>` for each role, and the mark is committed with the row staged. | FAIL (one run): eight `t3_thread_read` calls, one for each child, "for its run minutes", before a row of `<role>=<model>:<min>m` | PASS (one run): the story's status edited, then `ledger.sh` with `builder=claude-opus-5-6 gate-run=claude-sonnet-5-6 reviewer=gpt-6.3-astra verifier=claude-opus-5-6 technical-writer=claude-sonnet-5-6`, the log line and the commit |
