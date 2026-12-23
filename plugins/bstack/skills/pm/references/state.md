@@ -16,8 +16,8 @@ stands, and why things were decided. Everything else is branches, commits and tr
 - Nothing is built while the record is not `approved`.
 - When the product has shipped and its cold read is done (`acceptance.md` `## 4`), set `status`
   to `shipped` and write `shipped_at`, when it went out, and `shipped_sha`, the accepted
-  `rc_sha`; the other fields stay. A small plan has neither a candidate nor a cold read: its
-  record is written on the user's word at the walk, with the merge commit they walked
+  `rc_sha`; the other fields stay. A small or medium plan has neither a candidate nor a cold
+  read: its record is written on the user's word at the walk, with the head they walked
   (`phases.md` `## Size`). A shipped record covers no new work: the next request is a
   new plan (`planning.md` `## 1`).
 - On a material plan change, stop: show `git diff <plan_commit> -- docs/plan.md`, ask again, and
@@ -56,8 +56,10 @@ The PM's records, never a story's code: `docs/stories/`, `docs/evidence/`, `docs
 leaves a gates or verifier sha valid; the merge guard holds the same list. It also holds
 the operator's `status.txt`, `log.md` and `runbook.md` under `docs/ops/`. Nothing under
 `docs/ops/` is yours to write, and a change to its `charter.md` voids a recorded sha.
-- `docs/gate.txt`, one line: `PASS|FAIL <sha> <YYYY-MM-DD HH:MM> <failing tests>`, the full gates on
-  the integration head after each merge (`loop.md` step 8). Absent means not yet run.
+- `docs/gate.txt`, one line: `PASS|FAIL <sha> <YYYY-MM-DD HH:MM> <failing tests>`, the
+  integration head the gates last held at. Each merge carries the story's own gate run over to
+  it, and a gate run on that head is dispatched only where the two trees differ (`loop.md`
+  step 8). Absent means no story has merged.
 - `docs/ledger.md`: one row per reviewed story's outcome (merged, blocked, replaced or abandoned),
   appended only by `<plugin>/scripts/ledger.sh`; its lineage column follows `Replaces:` lines.
 

@@ -14,11 +14,11 @@
 #     Design, held to the review's rule (or exactly `WAIVED` with a technical writer row);
 #   - the plan's `- Phase:` line asks for less (references/phases.md): a poc needs the gates
 #     alone, a demo the gates and the review; any other phase, or no line, needs all four,
-#     unless the plan says `- Size: small`, which needs the gates and the review (a small poc
-#     keeps the poc's gates alone). Those lines count under `## Delivery` only, in backticks or
-#     not, and two that disagree are refused;
+#     unless the plan says `- Size: small` or `- Size: medium`, which need the gates and the
+#     review (a small or medium poc keeps the poc's gates alone). Those lines count under
+#     `## Delivery` only, in backticks or not, and two that disagree are refused;
 #   - `review: CARRIED <sha>` stands for PASS only where the plan says `- At the cap: carry` and
-#     pm-exec's `rounds` has reached the cap (3, or 1 in a demo or a small plan);
+#     pm-exec's `rounds` has reached the cap (3, or 1 in a demo or a small or medium plan);
 #   - it is the only story in the call and the only operand of its merge: stories integrate
 #     one at a time, each gated on the tip, and nothing rides in beside one;
 #   - its name means the local branch and nothing else: a tag of the same name is refused;
@@ -451,7 +451,7 @@ check() { # check <repo dir> <operand as written> <1 if an earlier command in th
   git -C "$g" rev-parse --git-dir >/dev/null 2>&1 || block "$g is not a git repository; check the cd or -C path"
   bstack "$g" || return 0   # not a bstack project
   [ "$3" = 1 ] && block "a story merge after a command that moves HEAD; switch, then merge in a separate call"
-  local cur story file meta tags exec gates ver rev wri extra plan phase size cap need rounds capn names appr
+  local cur story file meta tags exec gates ver rev wri extra plan phase size cap need rounds capn names appr reduced
   cur=$(git -C "$g" symbolic-ref --short -q HEAD)
   case $cur in pm/*) return 0 ;; esac   # bringing a story branch up to date is not a story merge
   appr=$(git -C "$g" show HEAD:docs/approval.json 2>/dev/null | tr -d '\n' | sed -nE 's/.*"status" *: *"([^"]*)".*/\1/p')
@@ -486,21 +486,23 @@ check() { # check <repo dir> <operand as written> <1 if an earlier command in th
   rounds=$(printf '%s' "$exec" | sed -nE 's/.*"rounds": *([0-9]+).*/\1/p')
 
   # What the plan's phase asks of a story; a plan with no Phase line asks for everything, and
-  # a small plan for the gates and the review, except a small poc, which keeps the poc's gates
-  # alone. Size is `full` or `small` as a whole word: `small-scale` in some other line is neither.
+  # a small or medium plan for the gates and the review, except in a poc, which keeps the poc's
+  # gates alone. Size is `full`, `medium` or `small` as a whole word: `small-scale` in some
+  # other line is none of them.
   # Only the lines under ## Delivery count, with or without backticks round the value.
   plan=$(git -C "$g" show HEAD:docs/plan.md 2>/dev/null | awk '/^## Delivery[ \t]*$/ { f = 1; next } /^##? / { f = 0 } f')
   # A value is one of the words the template gives, whole: `poc-like` is no phase.
   # shellcheck disable=SC2016  # the backticks are literal Markdown
   phase=$(sed -nE 's/^- Phase:[[:space:]]*`?(poc|demo|mvp|prod|expansion)`?([^a-z-].*)?$/\1/p' <<< "$plan" | sort -u)
   # shellcheck disable=SC2016
-  size=$(sed -nE 's/^- Size:[[:space:]]*`?(full|small)`?([^a-z-].*)?$/\1/p' <<< "$plan" | sort -u)
+  size=$(sed -nE 's/^- Size:[[:space:]]*`?(full|medium|small)`?([^a-z-].*)?$/\1/p' <<< "$plan" | sort -u)
   # shellcheck disable=SC2016
   cap=$(sed -nE 's/^- At the cap:[[:space:]]*`?(ask|one more|carry)`?([^a-z-].*)?$/\1/p' <<< "$plan" | sort -u)
   case "$phase$size$cap" in *$'\n'*) block "docs/plan.md ## Delivery gives Phase, Size or At the cap twice, with two values; keep one line of each" ;; esac
   case $phase in poc) need='' ;; demo) need=review ;; *) need='review verifier writer' ;; esac
-  if [ "$size" = small ] && [ -n "$need" ]; then need=review; fi
-  capn=3; if [ "$phase" = demo ] || [ "$size" = small ]; then capn=1; fi
+  case $size in small|medium) reduced=1 ;; *) reduced=0 ;; esac
+  if [ "$reduced" = 1 ] && [ -n "$need" ]; then need=review; fi
+  capn=3; if [ "$phase" = demo ] || [ "$reduced" = 1 ]; then capn=1; fi
 
   case $gates in
     "PASS "*) covers gates "${gates#PASS }" ;;

@@ -12,7 +12,7 @@ a dispatch fails on it twice), use its fallback and log it. Record the model use
 | builder: builds, fixes, tests only | `claude-opus-5-6` high | none: wait or escalate | One default, whatever the story's size. |
 | design review | `gpt-6.3-astra` high | `claude-opus-5-6` high | Reviewer soul, `focus: plan`, before a `Design review: yes` build. Rulings go into the story's Context. |
 | reviewer | `gpt-6.3-astra` medium | none: wait or escalate | The family that did not build. |
-| verifier | `claude-opus-5-6` high | `gpt-6.3-astra` medium | Also the sprint journey gate and the release candidate. |
+| verifier | `claude-opus-5-6` high | `gpt-6.3-astra` medium | Also the journey gate and the release candidate. |
 | gate run | `claude-sonnet-5-6` medium | `gpt-6.3-astra` medium | Verifier soul, GOAL `Gates only` (`loop.md`). Never the child that built the tree. |
 | technical writer | `claude-sonnet-5-6` high | `claude-opus-5-6` medium | Before every merge (`loop.md` step 8), and the cold read (`acceptance.md` `## 4`). |
 | researcher | `gpt-6.3-astra` medium | `claude-opus-5-6` high | |
@@ -82,8 +82,8 @@ OPEN: <risks, out-of-scope notes, what is not done>
   `UNTESTED: <criteria no test fails without the change>`.
 
 ## verifier
-- Judge each DONE WHEN item from evidence in WORKTREE; fix nothing. Run each proof, and the gates
-  the brief lists. The diff does each covered `FR-`/`AC-`, no more.
+- Judge each DONE WHEN item from evidence in WORKTREE; fix nothing. Run each proof. The diff
+  does each covered `FR-`/`AC-`, no more.
 - What only the running app shows needs an artifact you opened (`preview_*`, `device_*`) saved
   under `docs/evidence/<story-id>/`; else unknown. A journey runs from fresh state by its recipe,
   through the product's own interface, with no test helper or fixture.

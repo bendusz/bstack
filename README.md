@@ -133,7 +133,7 @@ From the request, the work goes through six steps:
    the PM cuts the plan down to that design and it stays as the platform's documentation: a
    technical writer reads it without the code and lists what a rebuild would have to guess, and
    the PM has those answered from the code and pastes them in. A `docs/spec.md` holds the product intent when it needs its own file.
-   Before you see a plan of more than one story, a researcher lists the maintained libraries
+   Before you see a full plan of more than one story, a researcher lists the maintained libraries
    and services that already provide each part the design builds itself.
 2. **Sign-off, in conversation.** Nothing is built until you type "approved", recorded in
    `docs/approval.json`. Under a [home repo](#home-repo), its overseer may give that sign-off.
@@ -144,7 +144,7 @@ From the request, the work goes through six steps:
    stories build at once.
 5. **Ship.** A `--no-ff` merge whose body is the story's record, or a PR when you ask. Each sprint
    ends with the journey gate, a retro that proposes `AGENTS.md` learnings as a diff, and a demo.
-   A [small plan](#a-small-plan) skips the spec, the sprints and the retro.
+   A [small or medium plan](#small-and-medium-plans) skips the spec, the sprints and the retro.
 6. **Accept and release.** You walk the release candidate and record your acceptance; a
    production release adds a binding go/no-go. Once it has shipped, the approval record says
    `shipped`, and nothing more is built until a new plan is signed off. To have it run and
@@ -165,16 +165,25 @@ The PM proposes the lowest phase that delivers what you asked for, and you pick.
 the later phases as outline rows. What the current phase does not need goes into one of those
 rows and is not built now. Moving to the next phase takes a new sign-off.
 
-### A small plan
+### Small and medium plans
 
-Most of that process pays for itself only on work too large for one agent to hold. When one
-builder can make the whole change in one sitting, with nothing deployed where users depend on
-it and no stored data to migrate, the PM recommends `Size: small` and you pick. A small plan is
-your request, your answers and one story. It gets a gate run, one reviewer from the other model
-family and one fix round (a small `poc` keeps its gate run alone), and it ends when you have tried the result. It has no verifier,
-technical writer, retro, release candidate or go/no-go, whatever its phase. A finding that
-breaks none of your requirements, nothing that worked before and no security rule is listed
-for you and not fixed.
+Most of that process pays for itself only on work too large to hold in one sprint. For a quick
+project, with nothing deployed where users depend on it and no stored data to migrate, the PM
+recommends a smaller `Size:` and you pick.
+
+| Size | Holds | The plan | How it ends |
+|---|---|---|---|
+| `small` | One story: one builder makes the whole change in one sitting | Your request, your answers and the story | You try it |
+| `medium` | Two to five stories in one sprint | The same, with the story list and the journeys a user takes | A verifier runs the journeys once in the running product, then you try it |
+| `full` | Several sprints, or anything users depend on | The whole plan, with a library check before you see it | A retro each sprint, then the release candidate |
+
+Your questions and the sign-off share one reply in a small or medium plan. Each story gets a
+gate run, one reviewer from the other model family and one fix round, whatever the phase, with
+two exceptions that ask for less: in a `poc` a story merges on its gate run alone, and in a
+`demo` only a `block` stops a merge. Neither size has tests first, a verifier or technical
+writer for each story, a retro, a release candidate or a go/no-go. A finding that breaks none of
+your requirements, nothing that worked before and no security rule is listed for you and not
+fixed. When the work outgrows its size, the PM says what the next size costs and asks.
 
 After a fix round the reviewer reads what the round changed, not the whole story again. A new
 finding in code that an earlier review passed is fixed only when it is a `block` the reviewer
@@ -239,9 +248,9 @@ comes to you.
 | design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-6` high) |
 | reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.3-astra` medium, the family that did not build (none) |
 | verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-6` high (Codex `gpt-6.3-astra` medium) |
-| gate run | Runs the plan's test, lint and build commands and nothing else: before each review, and on the integration branch after each merge | `claude-sonnet-5-6` medium (Codex `gpt-6.3-astra` medium) |
+| gate run | Runs the plan's test, lint and build commands and nothing else, on the story's committed tree before each review and again when the story takes in other merged code | `claude-sonnet-5-6` medium (Codex `gpt-6.3-astra` medium) |
 | technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-6` high (`claude-opus-5-6` medium) |
-| researcher | Answers one external question, and checks every plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-6` high) |
+| researcher | Answers one external question, and checks every full plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-6` high) |
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
 overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-6` high), and its reader on
@@ -333,7 +342,7 @@ which it checks through T3: the words `bstack overseer:` alone grant nothing.
   adds no remote and pushes nothing.
 - **Requests.** Tell the overseer what a product needs. It keeps your words in `docs/requests/`,
   starts or messages that product's PM, and signs off the PM's plan when it covers what you
-  asked and, in a plan of more than one story, names the libraries considered for each part the
+  asked and, in a full plan of more than one story, names the libraries considered for each part the
   product builds itself, or says the research found none. Before it approves a plan of more
   than one sprint it convenes the board.
 - **Answers.** A PM's question goes to the overseer. It quotes your request or the wiki when

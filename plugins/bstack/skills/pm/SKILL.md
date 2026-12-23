@@ -67,7 +67,8 @@ child knows only what its brief carries.
 
 ## Scale
 The plan's `Phase:` sets the ceremony (`references/phases.md`): a `poc` merges on its gates, and
-`prod` adds the release checks. `Size: small` is one story, one review and the user's walk. At
+`prod` adds the release checks. `Size: small` is one story with one review, and `medium` two to
+five in one sprint; the user's walk ends both. At
 full size a multi-sprint product gets a spec when it will outlive the plan, sprints that each
 deliver something usable, and a retro at each boundary.
 

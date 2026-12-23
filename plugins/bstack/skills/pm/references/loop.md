@@ -18,8 +18,8 @@ gate, GOAL `Gates only`, and one DONE WHEN line a gate, `- <gate>: passes | proo
 exit 0`. `STATUS: PASS` at that tree's head is green and anything else is red; its CHECKS carry
 the text of every failed run.
 
-**Phase.** The plan's `Phase:`, or its `Size: small`, decides which steps below run and where
-the fix cap is (`phases.md` `## What each phase runs`). Read that table at each sprint's first
+**Phase.** The plan's `Phase:` and `Size:` decide which steps below run and where the fix cap
+is (`phases.md` `## What each phase runs`). Read that table at each sprint's first
 claim. A step its column skips is passed over: dispatch nothing for it and record nothing.
 
 **Dispatch** is `host.md` `## Dispatch` with the `roles.md` model and brief. Keys are
@@ -59,8 +59,11 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    `git branch --show-current`, record both, then tell it to continue (`host.md`
    `## Messaging`).
 
-4. **Gate.** Dispatch a gate run on the recorded worktree, never on the builder's word: its
-   CHECKS are a claim, the gate run's are the evidence. A gate that cannot start because the
+4. **Gate.** First `git -C <worktree> status --porcelain` prints nothing: gates that pass on a
+   file no commit holds say nothing of the merge. Send what it prints to the builder's `thread`
+   to commit or delete; that spends no round. Then dispatch a gate run on the recorded
+   worktree, never on the builder's word: its CHECKS are a claim, the gate run's are the
+   evidence. A gate that cannot start because the
    worktree lacks dependencies has `setup` run once by the gate run, as its GOAL says; one that
    still cannot start is red. A check that fails, then passes on a rerun, is still a Fix item,
    with the failed run's text; if it timed out while other builders ran, also cut to one
@@ -124,8 +127,9 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
      new round in its key. Never a send to an old reviewer thread.
 
 7. **Verify**, where the phase runs it. Dispatch the verifier, `isolation: "shared"`, on the recorded worktree, key
-   `<id>-verifier-<round>`. The brief lists the gates, PRIOR the `block` and `major` findings with
-   their resolutions, and `<main checkout>/docs/evidence/<id>/` for artifacts. A user-visible
+   `<id>-verifier-<round>`. DONE WHEN is the story's criteria and never a gate, since step 4's
+   gate run passed those at this head. The brief gives PRIOR, the `block` and `major` findings
+   with their resolutions, and `<main checkout>/docs/evidence/<id>/` for artifacts. A user-visible
    criterion needs running-app evidence (`host.md` `## Evidence and secrets`); name any project
    skill that drives the app.
    - `STATUS: PASS` at the branch head: record `verifier: PASS <sha>`, commit any evidence with
@@ -151,8 +155,8 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    - Bring the branch up to date: `git -C <worktree> merge <integration>`. That tree is what the
      merge will produce. If the merge brought in only PM records (`state.md` `## PM records`),
      the gates of step 4 stand: record `gates: PASS <the head before the merge>`. Anything
-     beyond them: dispatch a gate run on the new head, record `gates: PASS <head sha>` from its
-     reply, and verify again (step 7).
+     beyond them: dispatch a gate run on the new head, clean as step 4 asks, record
+     `gates: PASS <head sha>` from its reply, and verify again (step 7).
    - Scan every commit for secrets:
      `bash "<plugin>/scripts/scan-secrets.sh" <integration>..<branch>`. Never merge on a hit.
      A merge commit counts only what it adds itself, so the merge above does not re-report what
@@ -173,10 +177,13 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
    - Mark `merged` in its own commit, `chore(<id>): merged`, with the ledger row staged:
      `bash "<plugin>/scripts/ledger.sh" <id> merged <review-driven rounds> <blocked+partial replies> <reruns> "<role>=<model>:<min>m …" <parity|n/a>`.
      Minutes come from each child's run in `t3_thread_read`.
-   - Dispatch a gate run on the main checkout at the new integration head, key
-     `<id>-gates-merged`, and write `docs/gate.txt` from its reply:
-     `PASS|FAIL <sha> <YYYY-MM-DD HH:MM> <failing tests, if any>`. Commit it. `FAIL` holds every
-     merge but a `fixes-gate` story's.
+   - The gates passed on this tree at the `gates` sha, so no child runs them again. Show it
+     with git: `git diff --no-renames --name-only <gates sha> HEAD` lists only PM records
+     (`state.md`) and `.scan-secrets-allow`. Then write `docs/gate.txt`,
+     `PASS <merge sha> <YYYY-MM-DD HH:MM>`, and commit it. If the diff lists anything else,
+     dispatch a gate run on the main checkout at the integration head, key
+     `<id>-gates-merged`, and write the line from its reply, `FAIL <sha> <time> <failing
+     tests>` when it is red. `FAIL` holds every merge but a `fixes-gate` story's.
    - In PR mode, `host.md` `## PR mode` replaces the local merge, with this body.
    - Clean up in the order `host.md` `## Worktrees` gives, then
      `git branch -d pm/<id>-<slug>-tests` if step 2 ran.
@@ -199,4 +206,4 @@ Tests first uses `<id>-tests-0`; a fix round's send carries `<id>-fix-<round>`.
     - When every remaining story in the sprint is blocked or depends on one, stop and wait.
 
 **Sprint boundary.** When every story in the sprint is `merged`, or `blocked` and escalated, load
-`retro.md`. A `Size: small` plan ends as `phases.md` `## Size` says instead.
+`retro.md`. A small or medium plan ends as `phases.md` `## Size` says instead.

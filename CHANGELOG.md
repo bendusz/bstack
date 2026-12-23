@@ -3,6 +3,73 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.7.0 - 2026-12-22
+
+A quick project gets a size of its own, and three runs that repeated work already done are
+gone. `Size: medium` is two to five stories in one sprint, with a short plan, one review for
+each story, one run of the journeys at the end and the user's walk. At full size the gates of
+a story ran three times at one tree: in the gate run, again in the verifier, and again on the
+integration branch after the merge. Now they run once.
+
+**A medium plan**
+- `Size:` takes `medium` beside `small` and `full` (`phases.md` `## Size`, the plan template).
+  It fits two to five stories in one sprint, where nothing is deployed that users depend on and
+  no stored data is migrated. The plan is as short as a small one, with its story rows and the
+  journeys under `## Acceptance`, and the questions and the sign-off share one reply. Each
+  story gets a gate run, one reviewer from the other family and one fix round: no tests
+  first, verifier, technical writer or second reviewer. After the last merge a verifier runs
+  the journeys once, then the user walks the result, and their word writes the shipped record
+  at the head they walked. There is no retro, cross-story review, release candidate, cold
+  read, completion report or handoff.
+- A medium `poc` keeps the `poc` column whole, as a small one does: its stories merge on the
+  gate run alone, and no journey run comes before the user looks.
+- In a small or medium `demo` only a red gate and a `block` stop a merge, as in a full `demo`.
+  Before, a small `demo` stopped on a `major` as well, which was more than the same work was
+  asked for at full size.
+- A medium plan has no plan researcher. `planning.md` and the overseer's rule 3 now ask for the
+  library check in a full plan of more than one story.
+- The merge guard reads `Size: medium` as it reads `small`: the gates and the review, a cap of
+  one fix round for `review: CARRIED`, and the gates alone in a `poc`.
+
+**Runs that repeated a run**
+- `loop.md` step 8 dispatches no gate run after a merge. The merged tree differs from the tree
+  the story's gate run passed only in PM records, and the merge guard already refuses a merge
+  where the integration branch holds anything else. The PM shows it with
+  `git diff --no-renames --name-only <gates sha> HEAD` and writes `docs/gate.txt` for the merge
+  commit. A `<id>-gates-merged` run is still dispatched when that diff lists anything but PM
+  records and `.scan-secrets-allow`.
+- `loop.md` step 4 runs `git -C <worktree> status --porcelain` before a gate run and sends what
+  it prints to the builder to commit or delete. Gates that passed on an uncommitted file were
+  caught before only by the run this release removes.
+- The verifier no longer runs the gates (`loop.md` step 7, its soul in `roles.md`). Its DONE
+  WHEN is the story's criteria with their proofs; the gate run passed the gates at the same
+  head.
+- `acceptance.md` `## 2`: the release candidate's check leaves out a journey or parity run that
+  the last journey gate passed at a head only PM records part from `rc_sha`. It still runs
+  every `User-visible: yes` criterion.
+
+For a full `mvp` story that is six children where there were seven, with the gates run once.
+The three-story plan of S141 takes nine more dispatches at medium size where the same plan at
+full size took twenty-three on 2.6.0.
+
+**Not tested**
+- S141 to S147 in `docs/evals.md` were each run once without and once with their rule, on
+  `claude-opus-5-6`, as described situations. No project has run a medium plan from request to
+  walk.
+- The counts above come from the dispatch lists the two arms of S141 gave, not from a measured
+  project.
+- Without the run on the integration branch, gates that pass only because of an ignored file
+  in the story's worktree, such as a build output or a local `.env`, are not run a second
+  time in the main checkout. The journey gate and the release candidate still run there.
+- The guard does not count stories: a small plan with two or a medium plan with six merges as
+  its size says.
+
+**Upgrading**
+- A plan written before 2.7.0 needs no change, and `docs/gate.txt` keeps its format. A running
+  plan becomes `medium` only as a change after sign-off, which is the user's.
+- A small `demo` now lists a `major` under `## Known limits` and merges, where 2.6.0 spent its
+  fix round on it.
+
 ## 2.6.0 - 2026-12-22
 
 Thirteen sentences leave the skills because the roles do the same without them, and SpecDD, the

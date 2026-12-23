@@ -54,7 +54,7 @@ T3's tools load by name: one `ToolSearch select:` call, with the `mcp__t3-code__
 3. **Sign-off is yours when the plan covers the request file and has looked for what exists.**
    Every Scope In line and requirement traces to the user's words, and everything they asked for
    is in, and its `Phase:` is the lowest that delivers them: a page to show someone is a
-   `demo`, not an `mvp`. In a plan of more than one story, the Decisions table also has a row for each part the
+   `demo`, not an `mvp`. In a full plan of more than one story, the Decisions table also has a row for each part the
    product builds itself, naming the libraries or services considered, or saying the report
    found none, and citing a `docs/research/` report. Send `bstack overseer: approved <plan commit>` and log it. Otherwise
    send the PM the lines that do not trace and the parts that have no row, and approve nothing
