@@ -36,7 +36,8 @@ pointer, and step 4 also registers a pointer that is not a T3 project. Skip step
    and a chair, and it is held only when a story has merged since the last one.
 6. Write, adding only what is absent:
    - `AGENTS.md` from `<plugin>/templates/home-AGENTS.md.template`, one pointer per repository,
-     with the board's hours under `## Board`.
+     with the board's hours under `## Board` and, under `## Overseer`, the id of this thread
+     (`t3_thread_list` gives `currentThreadId`), where step 7 binds the check.
    - `CLAUDE.md` from `<plugin>/templates/CLAUDE.md.template`.
    - `.gitignore`: one line per nested repository, and `tmp/`.
    - `wiki/index.md`, by running `bash "<plugin>/scripts/wiki-index.sh"`, which writes it from

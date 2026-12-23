@@ -34,11 +34,13 @@ Arguments: $ARGUMENTS
 Take one stamp now, `YYYYMMDDHHMMSS`. Dispatch one `delegate_task` per objective, all in one
 message so they run in parallel:
 - `task`: `references/roles.md` `## Common` with `<role>` as `reviewer`, the `## reviewer` soul,
-  then the brief: the repository root (`git rev-parse --show-toplevel`), the scope and the exact
-  diff command to run (or "review the codebase"), and the objective, as a `focus:` line when it is
-  `design`, `security` or `performance`, else `Objective: <text>`. When the review targets a
-  story, add its story file (with its acceptance criteria) and its recorded `pm-exec.worktree`,
-  and run the diff there. With no story, add: "No story: CRITERIA is n/a."
+  then the work order under the headings `## The brief` gives. GOAL: `Review <scope>`, with the
+  objective as a `focus:` line when it is `design`, `security` or `performance`, else
+  `Objective: <text>`. DONE WHEN: the story's acceptance criteria when the review targets a
+  story, else `- every file of the diff read`. SCOPE: the exact diff command to run (or "review
+  the codebase") and `TOUCHES: nothing`. WHERE: the repository root
+  (`git rev-parse --show-toplevel`) as WORKTREE, or the story's recorded `pm-exec.worktree`,
+  where the diff is then run. With no story, add: "No story: leave CRITERIA out."
 - `target`: `{"providerInstanceId":"codex","model":"gpt-6.3-astra","options":{"reasoningEffort":"medium"}}`.
 - `isolation: "shared"`, so the child sees the checkout as it is, uncommitted changes included.
 - `title`: `codex review <scope> <objective>`.
@@ -58,9 +60,11 @@ step 6 does before anything goes to a builder.
 `/bstack:codex ask <question>`
 
 - An empty question: ask the user what they want Codex's opinion on.
-- Codex knows nothing of this conversation, so make the question a self-contained brief: the
-  question, the relevant file paths, the options being weighed with their trade-offs, and the
-  constraints. End it with: `Read the referenced files before answering. Write no file, whatever
+- Codex knows nothing of this conversation, so make the question a self-contained work order under
+  the headings `references/roles.md` `## The brief` gives. GOAL: the question. DONE WHEN:
+  `- a recommendation with its reasoning, in your reply`. SCOPE: the relevant file paths and
+  `TOUCHES: nothing`. WHERE: the repository root as WORKTREE. CONTEXT: the options being
+  weighed with their trade-offs, and the constraints. End it with: `Read the referenced files before answering. Write no file, whatever
   your role's lines say: give a concrete recommendation and your reasoning in your reply.`
 - `task`: `references/roles.md` `## Common` with `<role>` as `researcher`, the `## researcher`
   soul, then the brief.

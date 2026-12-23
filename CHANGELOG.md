@@ -3,6 +3,79 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.9.0 - 2026-12-23
+
+What the agents send each other gets one shape for each kind of message. A child's work comes
+as a work order under four headings, a child's reply says apart whether it finished and what
+it found, a question carries an id until it is answered, a Fix list is committed before it is
+sent, and one named thread speaks as the overseer.
+
+**The work order**
+- `roles.md` `## The brief`: what follows `## Common` and the soul is `# WORK ORDER <story-id>
+  <role>`, then `## GOAL`, `## DONE WHEN`, `## SCOPE` (TOUCHES, PROTECTED, OUT OF SCOPE) and
+  `## WHERE` (BASE, BRANCH, WORKTREE), in that order and in every dispatch, each with something
+  under it. `## PRIOR` is there on a fix or re-review round, and the story's Context goes under
+  `## CONTEXT`. The names inside are the ones the fixed-key header had, so the souls and
+  `loop.md` read as before. `/bstack:codex` builds its review and its question the same way.
+- "Brief" still means everything a child is sent; the glossary now has it, and "work order" for
+  the part that assigns the work.
+
+**Replies**
+- `## Common` ends with `STATUS: done|blocked|partial` and, on its own line,
+  `VERDICT: PASS|CONCERNS|FAIL|UNKNOWN`. Before, the reviewer's, the verifier's and the
+  technical writer's souls put their verdict in `STATUS`, so a review that stopped partway and
+  found a `block` could say only one of the two (S153). `loop.md` and `state.md` read
+  `VERDICT`. A line that does not apply is left out, where `n/a` stood before.
+- A Fix item's `F<n>` is the next number the story has not used, and it keeps that number in
+  PRIOR and in the builder's reply.
+
+**Nothing said only in a thread**
+- `loop.md` step 6 commits the Fix list under the story's `pm-exec` as `Fix <round>:` and its
+  lines, in the commit that counts the round and before the send. `state.md` `## Resume` sends
+  those lines again. Before, a PM that restarted between the commit and the send had a round
+  counted and no list (S151).
+- `host.md` `## Messaging`: a question the PM puts to the overseer, the user or another agent
+  after sign-off is `ASK <id> | <question> | <evidence> | default: …`, and `DECISION NEEDED`
+  carries the same id, `<story-id>/Q<n>` or `plan/Q<n>`. The answer names the id. One ask and
+  one answer, then the PM rules or escalates.
+- `overseer/reader.md` reads each thread back to the last check, not to the overseer's last
+  message, and reports an ask, a `PLAN READY` or a `SPRINT <n> DONE` until an overseer message
+  names its id, commit or sprint. Before, any overseer message, a board's merge hold or a
+  nudge, hid every question the PM had asked since the last check (S156).
+
+**One overseer thread**
+- A home repo's `AGENTS.md` holds `## Overseer` with `thread: <id>`. `/bstack:setup-home`
+  writes it, and an overseer that the user starts in another thread writes its own id there
+  and commits. A PM and the reader take `bstack overseer:` only from that thread, where the
+  section exists. Before, any thread of the home repo's project with no parent passed, and a
+  message from one titled `wiki cleanup` signed off a plan (S157).
+
+**Budgets**
+- A dispatch is about 200 bytes larger: 65 for the headings and 130 in `## Common`. `check.sh`
+  counts the whole work order for every role, where it left some keys out for some, so the
+  limits are now builder 2,030, reviewer 2,400, verifier 1,700, researcher 1,380 and technical
+  writer 2,200.
+
+**Not tested**
+- Each new row of `docs/evals.md`, S149 to S159, was run once in each arm. No project has run
+  a sprint on these formats, and no Gemini child has been sent a work order.
+- Four rules were tried and left out because their scenario passed without them
+  (`docs/evals.md` `## Method`): a child sending back a work order with an empty heading, a
+  `FIXES` block in the reply, a rule that a review cut short does not count, and an id in the
+  overseer's `decided:` line.
+- The operator's `FIX NEEDED` and `INCIDENT` carry no id.
+- A scheduled check that finds another thread named in `## Overseer` sends nothing and lists
+  it under `Needs you`. Nothing moves the schedule to the new thread.
+
+**Upgrading**
+- A home repo set up before 2.9.0 has no `## Overseer` section, and its PMs check the sender as
+  before. The overseer adds the section at its next check or the next time the user invokes it.
+- A PM and its children must be on the same version: a child on 2.8.0's text puts its verdict
+  in `STATUS`, which a PM on 2.9.0 reads as no verdict and dispatches again. Start a new PM
+  thread with `/bstack:resume` after updating.
+- Story files gain `Fix <round>:` lines under the `pm-exec`. The merge guard and `ledger.sh`
+  read the `pm-exec` line alone, as before.
+
 ## 2.8.0 - 2026-12-22
 
 Twelve of the scenarios in `docs/evals.md` can now be run by one command and graded by a judge

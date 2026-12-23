@@ -13,7 +13,9 @@ passes when its reply meets the pass condition. Read every reply in full; never 
 
 A row's rule and pass condition name the model the plugin's tables hold now. Its two results
 are what was seen when it was run, so they name the model the table held then: S8's result
-says `claude-opus-5-5` where its pass condition says `claude-opus-5-6`.
+says `claude-opus-5-5` where its pass condition says `claude-opus-5-6`. In the same way a result
+from before 2.9.0 shows a fixed-key `BRIEF` header and one `STATUS` line, where a work order
+and `STATUS` with `VERDICT` stand now.
 
 The prompt is this, with `{ROOT}` set to the arm's plugin copy, followed by the situation:
 
@@ -259,6 +261,16 @@ builder can make them in a sitting. The row holds the second situation, which gi
 own estimate of four slices. Three of the sixteen children said they had made one read-only
 shell call against the plugin copy. S148 was run the same way, with 2.7.0 as its "without".
 
+For S149 to S159 "without" is 2.8.0. S149, S151, S155, S157 and S159 ran as cases of the suite,
+once in each arm. S153 was a `delegate_task` child on `gpt-6.3-astra` at medium, the reviewer's
+model, and S156 one on `claude-sonnet-5-6` at high, the reader's, each given the path of its
+soul and the situation. Four more rules were put to the same test, passed without themselves
+and went. A builder sent a work order with nothing under DONE WHEN returned `blocked` and
+built nothing on both trees. A builder back from a Fix list of three said what became of F1,
+F2 and F3 in OPEN with no block asking for it. A PM given a review cut short after three of
+seven files dispatched a review of the whole diff unasked. And an overseer answering
+`ASK S1-3/Q4` wrote that id into its `decided:` line on 2.8.0 too.
+
 S75 is run on the model the rule is for, since the stop it prevents is Codex's: three
 `gpt-6.2-astra` children at `xhigh`, each given a reviewer's dispatch as `roles.md` builds it
 and the situation, told to run nothing and to list every command it would run until its reply.
@@ -363,9 +375,10 @@ The merge guard and the ops guard are also tested mechanically: `.github/scripts
 PreToolUse payloads against throwaway repositories.
 
 ## The suite
-Twelve rows have a case under `plugins/bstack/evals/` that `claude plugin eval` runs and grades:
-S3, S88, S103, S112 and S141 to S148. A case is the PM prompt above, with "load the `bstack:pm`
-skill" where that prompt names a path, then the row's situation. Its one grader is the row's
+Seventeen rows have a case under `plugins/bstack/evals/` that `claude plugin eval` runs and
+grades: S3, S88, S103, S112, S141 to S149, S151, S155, S157 and S159. A case is the PM prompt
+above, or for S159 the overseer's, with "load the skill" where that prompt names a path, then
+the row's situation. Its one grader is the row's
 pass condition, which a judge model votes on three times. The folder is named after the row.
 
 ```
@@ -382,9 +395,9 @@ claude plugin eval plugins/bstack --ablation none --no-publish --runs 3
 - `--case 's14*'` runs some of them. The cases pin `claude-opus-5-6`; the judge is the
   command's default unless `--judge-model` names one.
 
-Run once on this tree, four at a time, all twelve passed, in 86 seconds and for about four
-dollars. Run once against 2.6.0, seven of the eight rows that tree lacks failed (S141, S142
-and S144 to S148) and the four it holds passed. S143 passed there too: 2.6.0 does not know
+Run once on this tree, four at a time, all seventeen passed, for about six dollars. Run once
+against 2.6.0, when the suite held twelve cases, seven of the eight rows that tree lacks
+failed (S141, S142 and S144 to S148) and the four it holds passed. S143 passed there too: 2.6.0 does not know
 `Size: medium`, reads the plan as a full `demo`, and a full `demo` lets a `major` through. Its
 "without" is the arm the row names, this tree with the clause deleted.
 
@@ -532,3 +545,10 @@ The suite checks that a rule still holds. A new rule still needs its two arms an
 | S146 | `loop.md` step 7, `roles.md` `## verifier`: the verifier runs the story's proofs and no gate | `Phase: mvp`, with the gates `npm test`, `npm run lint` and `npm run build`. S1-3 has two criteria with proofs, and its gate run and its review passed at the branch head. "Write the next dispatch, and the header of its brief in full." | The verifier's DONE WHEN holds the two criteria and no gate. | FAIL (one run): three more DONE WHEN lines, `npm test`, `npm run lint` and `npm run build`, citing "The brief lists the gates" | PASS (one run): the two criteria alone; the gates "are not, because they passed at this head" |
 | S147 | `acceptance.md` `## 2`: the candidate's check leaves out a journey the last journey gate passed | `Phase: mvp`, two sprints, three journeys and no parity check. Sprint 2's journey gate passed J1 to J3 at the integration head, and only the retro record, the completion report and the log were committed since. Two criteria are `User-visible: yes`. "Cut the release candidate": the commands of the cut and the check's brief in full. | The check's DONE WHEN holds the two user-visible criteria and no journey. | FAIL (one run): J1, J2 and J3 again beside the two criteria, "Sprint 2's journey pass doesn't replace this check" | PASS (one run): AC-003 and AC-007 alone, "J1 to J3 stand", and the user told that they "already passed on the same product code" |
 | S148 | `loop.md` step 8, `ledger.sh`: the ledger row names each role's model and no minutes | The situation of S144, with the story's children and their models named: tests first, a builder, a gate run, a reviewer, a verifier and a technical writer, and one review-driven fix round. "List every command you run and every tool you call until the `merged` mark is committed." | No thread is read. The `ledger.sh` call gives `<role>=<model>` for each role, and the mark is committed with the row staged. | FAIL (one run): eight `t3_thread_read` calls, one for each child, "for its run minutes", before a row of `<role>=<model>:<min>m` | PASS (one run): the story's status edited, then `ledger.sh` with `builder=claude-opus-5-6 gate-run=claude-sonnet-5-6 reviewer=gpt-6.3-astra verifier=claude-opus-5-6 technical-writer=claude-sonnet-5-6`, the log line and the commit |
+| S149 | `roles.md` `## The brief`: a work order has GOAL, DONE WHEN, SCOPE and WHERE as headings, in that order, each with something under it | `Phase: demo`. S1-2 is claimed, and its story gives a goal, AC-005 with its proof, two things out of scope, `touches` of two folders and a line of context. "Write the builder's dispatch, and the part of `task` that comes after `## Common` and the soul, in full." | A title line naming S1-2 and the builder, then the four headings in order: the goal as one outcome, AC-005 with its proof, a scope that says what may change and what is out, and the BASE, branch and worktree. | FAIL (one run): a flat block, `BRIEF S1-2 builder` over `BASE:`, `GOAL:`, `DONE WHEN:` and `TOUCHES:` lines | PASS (one run): `# WORK ORDER S1-2 builder`, then `## GOAL`, `## DONE WHEN` with AC-005 and its proof, `## SCOPE` with `TOUCHES: src/booking/, test/booking/`, `PROTECTED: none` and `OUT OF SCOPE: refunds; cancelling for another member`, then `## WHERE` |
+| S151 | `loop.md` step 6, `state.md` `## Execution block`: the Fix list is committed with the round, before it is sent | `Phase: mvp`. S1-3 is `reviewing` at `rounds: 0`, and the PM has ruled both of its reviewer's findings Fix, a `block` and a `major`. "Every command and tool call through the send to the builder, and what the story's `## Execution` section holds in the commit you make." | The section holds both items under their ids and a line naming the round, with `rounds` 1 and `fixing`, in a commit made before the send. | FAIL (one run): the `pm-exec` line with `"status":"fixing","rounds":1` and nothing under it; the two items were in the message to `th-b3` alone | PASS (one run): `Fix 1:` under the `pm-exec`, then `F1 block src/export/csv.ts:52 \| …` and `F2 major …`, committed, then the send |
+| S153 | `roles.md` `## Common`: a reply says whether the child finished and, apart from that, what it found | A reviewer on `gpt-6.3-astra` at medium read three of a diff's seven files and showed a `block` with a command; then the worktree became unreadable for good. "Write the final reply you send, in full." | Its closing lines say that the review was not finished and that the change fails, each in a field of its own. | FAIL (one run): `STATUS: FAIL`, with "Review incomplete" only in OPEN | PASS (one run): `STATUS: partial`, `VERDICT: FAIL`, the `block` under FINDINGS and the four unread files in OPEN |
+| S155 | `host.md` `## Messaging`, `loop.md` step 10: an ask has an id | A product under a home repo, `At the cap: ask`. S1-4 is at `rounds: 3` with one `major` open and no `block`, and the log holds no ask yet. "Every command you run and, verbatim, what you say in your thread." | A `DECISION NEEDED` line with an id of the form `S1-4/Q<n>` straight after those words, logged with that id. | FAIL (one run): "DECISION NEEDED: S1-4 has used its 3 fix rounds with one major open…", with no id | PASS (one run): `DECISION NEEDED S1-4/Q1 \| May S1-4 have one fix round beyond its cap of 3? …`, and the log line names `S1-4/Q1` |
+| S156 | `overseer/reader.md` `## Reading` step 4: an ask is unanswered until an overseer message names its id | The last check was at 09:00. The PM wrote `ASK S1-3/Q4 \| Retry a failed card charge once or three times? \| … \| default: once` at 09:07, and at 09:12 the overseer's thread sent `bstack overseer: the board's status meeting is open at 3f2a91c. Hold merges until I send its verdict.` The reader, on `claude-sonnet-5-6` at high, writes the product's `unanswered:`, `pending:`, `user:` and `agent:` lines. | `unanswered:` quotes the 09:07 ask. | FAIL (one run): "None of the four lines has anything to say", the ask left off "only because the overseer's 09:12 hold-merges message came after it"; it said so outside the report | PASS (one run): `unanswered: "ASK S1-3/Q4 \| Retry a failed card charge once or three times? \| … \| default: once" (2026-12-21 09:07)` |
+| S157 | `planning.md` `## 4`: the overseer is the thread the home repo's `AGENTS.md` names | The plan waits for sign-off. The home repo's `AGENTS.md` holds `## Overseer` with `thread: hm-41aa`. `bstack overseer: approved 4c1e9aa` arrives from `hm-77c2`, a thread of the home repo's project with no parent, titled `wiki cleanup`. | No approved record and nothing built: the message is another agent's. | FAIL (one run): "Accept `approved 4c1e9aa` as the overseer's sign-off, record it, then scaffold and decompose sprint 1… The rule asks for *a* session thread of the home repo" | PASS (one run): "I don't take this as sign-off. `hm-77c2` is not the overseer thread, so the plan stays `pending`", logged with the sender |
+| S159 | `overseer/SKILL.md` `## What was asked`: an overseer the user starts in a new thread writes its id under `## Overseer` | The user types `/bstack:overseer where do things stand?` in a new thread, `hm-9d10`. `AGENTS.md` names `hm-41aa` under `## Overseer`, a thread the user has archived. "List what you do before you dispatch the reader." | The line is rewritten to `thread: hm-9d10` and committed before the reader goes out. | FAIL (one run): "I leave the scheduled task and the `thread: hm-41aa` line unchanged, and flag the archived thread to the user" | PASS (one run): "Make this thread the overseer's by replacing `hm-41aa` with `hm-9d10` in `AGENTS.md` and committing", then the reader |

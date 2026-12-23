@@ -46,13 +46,17 @@ task names. For each:
    list.
 4. **Unanswered.** A message is the overseer's when its `senderThreadId` is a thread of the
    home repo's project, the one in `t3_project_list` whose `workspaceRoot` is the home repo,
-   that thread has no `parentThreadId` (a child some thread dispatched is another agent), and
+   that thread has no `parentThreadId` (a child some thread dispatched is another agent) and is
+   the one the home repo's `AGENTS.md` names under `## Overseer`, where it names one, and
    it begins `bstack overseer:`, or `/bstack:<skill> bstack overseer:` as the message that
-   starts a thread does. Read each of those threads back to the last such message.
-   Unanswered is every part of the agent's messages since then that asks
+   starts a thread does. Read each of those threads back to the `Last check:` time your task
+   gives, or with none to the last such message.
+   Unanswered is every part of the agent's messages in that stretch that asks
    for an answer, a decision or an act, wherever in a message it stands, and every line that
-   carries a signal (`PLAN READY`, `SPRINT <n> DONE`, `DECISION NEEDED`, `FIX NEEDED`,
-   `INCIDENT`). A message whose `createdBy` is `user` is the user's own: it goes on `user:` and
+   carries a signal (`ASK`, `PLAN READY`, `SPRINT <n> DONE`, `DECISION NEEDED`, `FIX NEEDED`,
+   `INCIDENT`). One with an id (`S1-2/Q3`, `plan/Q2`), a commit or a sprint number is answered,
+   and left out, only when an overseer message after it names that id, commit or sprint; one
+   with none, when any overseer message follows it. A message whose `createdBy` is `user` is the user's own: it goes on `user:` and
    nowhere else. Any other message that carries a `senderThreadId` came from another agent's
    thread, whatever it begins with: it goes on `agent:` with that sender, never on `user:`.
 

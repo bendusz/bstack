@@ -84,7 +84,7 @@ grep -q 'skills/overseer/stalled\.md' "$b/skills/overseer/SKILL.md" || { miss=1;
 [ "$miss" -ne 0 ] || ok "every named reference, template, soul and stake exists"
 
 # 3b. Token budgets. pm/SKILL.md loads every session; acceptance.md and release.md load only
-#     when a release is cut; a child's dispatch (## Common + its soul + the header skeleton) stays under
+#     when a release is cut; a child's dispatch (## Common + its soul + the work order's headings) stays under
 #     its limit below. Raise a number only on purpose, with a CHANGELOG line saying why.
 pmsk=$(wc -c < "$b/skills/pm/SKILL.md" | tr -d ' ')
 if [ "$pmsk" -le 7150 ]; then ok "pm/SKILL.md is $pmsk bytes (budget 7150)"
@@ -95,14 +95,12 @@ for r in acceptance release; do
   else bad "$r.md is '${c:-missing}' bytes, budget 4096"; fi
 done
 section() { awk -v h="## $1" '$0==h{f=1;next} /^## |^<!--/{f=0} f' "$refs/roles.md"; }
-hdr=$(awk '/^BRIEF /{f=1} f{print} /^PRIOR:/{exit}' "$refs/roles.md")
+hdr=$(awk '/^# WORK ORDER /{f=1} f{print} /^## CONTEXT/{exit}' "$refs/roles.md")
 common=$(section Common | wc -c | tr -d ' ')
-for pair in builder:2005:PRIOR reviewer:2200:PRIOR verifier:1744:PRIOR \
-            researcher:1055:'BASE|TOUCHES|PRIOR' \
-            technical-writer:1950:'TOUCHES|OUT OF SCOPE|PRIOR'; do
-  role=${pair%%:*}; rest=${pair#*:}; max=${rest%%:*}; drop=${rest#*:}
+for pair in builder:2030 reviewer:2400 verifier:1700 researcher:1380 technical-writer:2200; do
+  role=${pair%%:*}; max=${pair#*:}
   soul=$(section "$role" | wc -c | tr -d ' ')
-  h=$(printf '%s\n' "$hdr" | grep -vE "^($drop)" | wc -c | tr -d ' ')
+  h=$(printf '%s\n' "$hdr" | wc -c | tr -d ' ')
   t=$((common + soul + h))
   if [ "$soul" -gt 1 ] && [ "$t" -lt "$max" ]; then ok "$role dispatch is $t bytes (under $max)"
   else bad "$role dispatch is $t bytes, not under its $max limit"; fi

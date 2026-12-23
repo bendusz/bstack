@@ -8,5 +8,8 @@
 ## Board
 Status meeting: <4 hours after sign-off, then every 8 hours | never>
 
+## Overseer
+thread: <the id of the thread the overseer's check runs in; PMs take `bstack overseer:` from it alone>
+
 ## Wiki
 `wiki/index.md` lists what holds across these products.
