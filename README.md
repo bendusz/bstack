@@ -247,17 +247,17 @@ comes to you.
 
 | Role | Does | Default (fallback) |
 |---|---|---|
-| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-6` high (none) |
-| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-6` high) |
+| builder | Implements one story, a tests-only brief or a fix, in its own worktree | `claude-opus-5-6` medium (none) |
+| design review | Reviews the plan of a storage, data-model, migration or versioning story before it is built | Codex `gpt-6.3-astra` high (`claude-opus-5-6` medium) |
 | reviewer | Reviews the diff against the story; never the builder | Codex `gpt-6.3-astra` medium, the family that did not build (none) |
-| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-6` high (Codex `gpt-6.3-astra` medium) |
+| verifier | Checks each acceptance criterion, the sprint's journeys and the release candidate | `claude-opus-5-6` medium (Codex `gpt-6.3-astra` medium) |
 | gate run | Runs the plan's test, lint and build commands and nothing else, on the story's committed tree before each review and again when the story takes in other merged code | `claude-sonnet-5-6` medium (Codex `gpt-6.3-astra` medium) |
 | technical writer | Reads each story's diff against the plan's Design before the merge, and reads the shipped plan cold for what a rebuild would have to guess | `claude-sonnet-5-6` high (`claude-opus-5-6` medium) |
-| researcher | Answers one external question, and checks every full plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-6` high) |
+| researcher | Answers one external question, and checks every full plan of more than one story for parts a library already provides; report under `docs/research/` | Codex `gpt-6.3-astra` medium (`claude-opus-5-6` medium) |
 
 The PM runs on whatever model you choose; the plan records it as `PM model:`. A home repo's
 overseer starts each PM on `claude-fable-5-2` high (`claude-opus-5-6` high), and its reader on
-`claude-sonnet-5-6` high. An operator's thread is started on `claude-opus-5-6` high, by setup
+`claude-sonnet-5-6` high. An operator's thread is started on `claude-opus-5-6` medium, by setup
 and by the overseer alike. No role runs above high effort by default; the board's Codex seat
 sits at xhigh.
 
@@ -302,8 +302,8 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 ## The board
 
 `/bstack:board` seats four stakeholders, each a T3 child of its own, on its seat's model: a **sponsor**
-(`claude-opus-5-6`, high), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
-(`claude-fable-5-2`, medium) and an **operations** lead (Antigravity `gemini-4-neon`, high, or
+(`claude-opus-5-6`, medium), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
+(`claude-fable-5-2`, high) and an **operations** lead (Antigravity `gemini-4-neon`, high, or
 Codex `gpt-6.3-astra`, xhigh, where Neon is not installed), who runs what ships. With no arguments they score how well placed the project is to reach
 its next milestone, from 0 to 10, and recommend what to do; `/bstack:board ask <question>` puts a
 question to them instead.
