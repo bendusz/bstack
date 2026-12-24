@@ -5,7 +5,9 @@ All notable changes to this project are documented here. Entries before 0.30.0 a
 
 ## 2.9.1 - 2026-12-24
 
-Default efforts change for six Claude roles and one board seat. No model changes.
+The Opus roles move to medium effort: in the maintainer's testing it performs identically to
+high, sometimes even better, and costs less. The board's customer moves to high. No model
+changes.
 
 **Efforts**
 - `claude-opus-5-6` goes from high to medium as the builder, the verifier, the operator, the
@@ -14,8 +16,8 @@ Default efforts change for six Claude roles and one board seat. No model changes
 - `quick` stays one step under each default: the sponsor at low, the customer at medium.
 
 **Not tested**
-- No scenario was run at the new efforts. S8 and S116 in `docs/evals.md` expect them, and their
-  recorded results are from the old ones.
+- The scenarios in `docs/evals.md` were not rerun at the new efforts. S8 and S116 expect them,
+  and their recorded results are from the old ones.
 
 **Upgrading**
 - An operator thread that is already running keeps the effort it was launched with.
