@@ -31,10 +31,10 @@ its absolute path. Rule 8 of the overseer's skill says when a `status` meeting i
    - Goal and milestone: from the plan
    - Open questions: <each `Needs you` line for this product, with its number, or none>
    - Minutes: <the product's absolute root>/docs/board/<stamp>-<mode>.md
-   - sponsor: <target JSON>
-   - engineering: <target JSON>
    - customer: <target JSON>
-   - operations: <target JSON>
+   - grc: <target JSON>
+   - consultant: <target JSON>
+   - investor: <target JSON>
    - Host: this task and every seat you dispatch start in <the home repo's absolute path>, the folder that holds the Repository, not in the Repository. Work in the Repository by its absolute path (`git -C <path>`, absolute file paths), and give each seat that path and this line.
    ```
 5. **Record.** Write `meeting open <YYYY-MM-DD HH:MM> <the chair's taskId>` in the product's

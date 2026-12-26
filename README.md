@@ -278,7 +278,7 @@ made it that role. A child has only what its dispatch carries.
 | technical writer | [`## technical-writer`](plugins/bstack/skills/pm/references/roles.md#technical-writer) | In the brief, after `## Common` |
 | researcher | [`## researcher`](plugins/bstack/skills/pm/references/roles.md#researcher) | In the brief, after `## Common` |
 | board chair | [`## Chair soul`](plugins/bstack/skills/board/souls.md#chair-soul), with [`## Holding the meeting`](plugins/bstack/skills/board/souls.md#holding-the-meeting) below it | The chair reads the file itself, from the path in its task |
-| board sponsor, engineering, customer, operations | One [`## Member soul`](plugins/bstack/skills/board/souls.md#member-soul) for all four, with the seat's name and its line of [`## Stakes`](plugins/bstack/skills/board/souls.md#stakes) filled in | The chair puts it in each seat's task |
+| board customer, grc, consultant, investor | One [`## Member soul`](plugins/bstack/skills/board/souls.md#member-soul) for all four, with the seat's name and its line of [`## Stakes`](plugins/bstack/skills/board/souls.md#stakes) filled in | The chair puts it in each seat's task |
 
 ## Skills
 
@@ -301,10 +301,16 @@ skill makes the session that role. A setup skill prepares a folder and takes on 
 
 ## The board
 
-`/bstack:board` seats four stakeholders, each a T3 child of its own, on its seat's model: a **sponsor**
-(`claude-opus-5-6`, medium), an **engineering** lead (Codex `gpt-6.3-astra`, xhigh), a **customer**
-(`claude-fable-5-2`, high) and an **operations** lead (Antigravity `gemini-4-neon`, high, or
-Codex `gpt-6.3-astra`, xhigh, where Neon is not installed), who runs what ships. With no arguments they score how well placed the project is to reach
+`/bstack:board` seats four stakeholders, each a T3 child of its own, on its seat's model:
+
+| Seat | Asks | Model |
+|---|---|---|
+| `customer` | Is this what the person who will use it wanted? Opens the product where it is already running and compares it with your words. | `claude-fable-5-2` high |
+| `grc` | Did the work stay inside what was signed off, with every later change approved? What is exposed, unlicensed or not backed up? | Antigravity `gemini-4-neon` high, or Codex `gpt-6.3-astra` xhigh where Neon is not installed |
+| `consultant` | Is the engineering sound, built on what exists, and can it be released and rolled back? | Codex `gpt-6.3-astra` xhigh |
+| `investor` | What did the effort buy? What reached the integration branch, what was waste, what should stop? Is the next milestone worth its cost, and which risk could sink it? | `claude-opus-5-6` medium |
+
+With no arguments they score how well placed the project is to reach
 its next milestone, from 0 to 10, and recommend what to do; `/bstack:board ask <question>` puts a
 question to them instead.
 
@@ -320,7 +326,7 @@ meeting, and the brief and the tally come from an agent that did not run the pro
 
 The board is advisory, and only you or a home repo's overseer convene it: one meeting is eight
 member runs and a chair. `quick`
-holds the first round only, and `sponsor=<model>:<effort>` reseats a member or the chair. Minutes
+holds the first round only, and `investor=<model>:<effort>` reseats a member or the chair. Minutes
 go to `docs/board/` in a project the PM manages, and to `tmp/board/` anywhere else.
 
 ## Home repo

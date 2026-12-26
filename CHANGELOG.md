@@ -3,6 +3,38 @@
 All notable changes to this project are documented here. Entries before 0.30.0 are in git
 (tag `v0.29.4`).
 
+## 2.10.0 - 2026-12-26
+
+The board's four seats ask questions that overlap less. Customer stays, and a GRC lead, a
+technical consultant and an investor replace the sponsor, the engineering lead and the
+operations lead.
+
+**The seats**
+- `customer`: is this what the person who will use it wanted. It opens the product where it can
+  and compares it with the user's words.
+- `grc`: governance, risk and compliance: whether the work stays inside what was signed off, and
+  what is exposed, unlicensed or not backed up. It holds a project only to rules it has adopted.
+- `consultant`: whether the engineering is correct, built on what exists and can be released and
+  rolled back, and what the work in hand will break.
+- `investor`: what the effort bought, what was waste, whether the next milestone is worth its
+  cost and which risk could sink it.
+- Each new seat has the model, effort and fallback of the one it replaces: `grc` those of
+  operations, `consultant` those of engineering, `investor` those of the sponsor.
+
+**Evidence**
+- What a member saw in the product, cited by address or command, counts as evidence. Before, it
+  was `opinion` and could not move a score (S160).
+- The brief's evidence list has `docs/ledger.md`, where fix rounds and replaced stories are.
+
+**Not tested**
+- The old and the new seats held one meeting each on the same commit (`docs/evals.md`
+  `## Method`). Each found something important that the other missed.
+- No customer seat has opened a real product in a meeting.
+
+**Upgrading**
+- `sponsor=`, `engineering=` and `operations=` name no seat now: use `investor=`, `consultant=`
+  and `grc=`. Minutes already written keep the old names.
+
 ## 2.9.1 - 2026-12-24
 
 The Opus roles move to medium effort: in the maintainer's testing it performs identically to

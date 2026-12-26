@@ -53,7 +53,7 @@ last=$(grep '^## ' "$b/skills/board/souls.md" 2>/dev/null | tail -1)
 [ "$last" = '## Member soul' ] || { miss=1; bad "souls.md ends with '$last', not '## Member soul'"; }
 # A seat is a target in the board's SKILL.md and a stake in souls.md: each seat has one of each.
 stakes=$(awk '$0=="## Stakes"{f=1;next} /^## /{f=0} f' "$b/skills/board/souls.md" 2>/dev/null)
-for s in sponsor engineering customer operations; do
+for s in customer grc consultant investor; do
   n=$(printf '%s\n' "$stakes" | grep -c "^- $s: ")
   [ "$n" -eq 1 ] || { miss=1; bad "souls.md '## Stakes' has $n lines for the $s seat, wanted 1"; }
   grep -q "^| $s | \`{" "$b/skills/board/SKILL.md" || { miss=1; bad "board/SKILL.md has no target for the $s seat"; }
